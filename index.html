@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>高校食堂管理系统</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #DFE5E1; color: #333; font-size: 14px;
+  }
+  #phone {
+    max-width: 430px; margin: 0 auto; height: 100dvh;
+    display: flex; flex-direction: column; background: #F5F6F7;
+    box-shadow: 0 0 24px rgba(0,0,0,.12);
+  }
+  @media (max-width: 480px) { #phone { box-shadow: none; } }
+  /* 导航栏 */
+  #navbar {
+    background: #10AE75; color: #fff; height: 48px; flex: none;
+    display: flex; align-items: center; position: relative; z-index: 30;
+  }
+  #nav-back {
+    width: 52px; height: 48px; border: 0; background: none; color: #fff;
+    font-size: 26px; line-height: 1; cursor: pointer; padding: 0 0 4px;
+  }
+  #nav-back.hidden { display: none; }
+  #nav-title {
+    position: absolute; left: 56px; right: 56px; text-align: center;
+    font-size: 17px; font-weight: 600; pointer-events: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; }
+  .container { padding: 10px 12px 20px; }
+  /* tabBar */
+  #tabbar {
+    flex: none; display: flex; background: #fff; border-top: 1px solid #EEF0EF;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #tabbar.hidden { display: none; }
+  .tab-item {
+    flex: 1; border: 0; background: none; cursor: pointer; padding: 8px 0 7px;
+    font-size: 13px; color: #9AA0A6; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .tab-item .tab-ico { font-size: 19px; line-height: 1.1; filter: grayscale(1); opacity: .55; }
+  .tab-item.active { color: #10AE75; font-weight: 600; }
+  .tab-item.active .tab-ico { filter: none; opacity: 1; }
+  /* 通用 */
+  .card { background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .muted { color: #9AA0A6; font-size: 12px; }
+  .price { color: #FF6B35; font-weight: 600; }
+  .danger { color: #E64340; }
+  .tag { display: inline-block; font-size: 10px; color: #10AE75; background: rgba(16,174,117,.1); border-radius: 3px; padding: 1px 5px; margin-right: 4px; vertical-align: 1px; }
+  .tag-orange { color: #FF6B35; background: rgba(255,107,53,.1); }
+  .tag-blue { color: #3963BC; background: rgba(57,99,188,.1); }
+  .tag-gray { color: #9AA0A6; background: rgba(154,160,166,.12); }
+  .empty { text-align: center; color: #9AA0A6; padding: 40px 0; font-size: 13px; }
+  .empty-icon { font-size: 40px; margin-bottom: 8px; }
+  .btn-primary {
+    background: #10AE75; color: #fff; border: 0; border-radius: 22px;
+    font-size: 15px; line-height: 2.4; padding: 0 18px; cursor: pointer; font-family: inherit;
+  }
+  .btn-plain {
+    background: #fff; color: #10AE75; border: 1px solid #10AE75; border-radius: 22px;
+    font-size: 14px; line-height: 2.2; padding: 0 16px; cursor: pointer; font-family: inherit;
+  }
+  .mini-btn { font-size: 12px; line-height: 2; padding: 0 12px; border-radius: 16px; }
+  .form-item { display: flex; align-items: center; background: #fff; border-radius: 6px; padding: 11px 12px; margin-bottom: 10px; }
+  .form-label { width: 80px; flex: none; color: #666; font-size: 14px; }
+  .form-input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 14px; font-family: inherit; background: none; color: #333; }
+  textarea.form-input { resize: vertical; min-height: 56px; }
+  select.form-input { appearance: none; text-align: right; }
+  .list-cell { display: flex; align-items: center; justify-content: space-between; padding: 13px 4px; border-bottom: 1px solid #F0F0F0; cursor: pointer; min-height: 44px; }
+  .list-cell:last-child { border-bottom: 0; }
+  .section-title { display: flex; align-items: center; justify-content: space-between; margin: 6px 2px 9px; font-size: 16px; font-weight: 700; }
+  .section-sub { font-size: 12px; font-weight: 400; color: #9AA0A6; }
+  .search-bar { display: flex; align-items: center; background: #fff; border-radius: 22px; padding: 5px 6px 5px 14px; margin-bottom: 12px; }
+  .search-input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 14px; font-family: inherit; background: none; }
+  .search-btn { background: #10AE75; color: #fff; font-size: 13px; border-radius: 16px; padding: 6px 16px; border: 0; cursor: pointer; font-family: inherit; min-height: 32px; }
+  /* 登录 */
+  .login-page { min-height: 100%; background: linear-gradient(180deg, #E8F8F1 0%, #F5F6F7 40%); padding: 30px 24px 20px; }
+  .hero { text-align: center; margin-bottom: 30px; }
+  .logo { font-size: 55px; line-height: 1.2; }
+  .slogan { font-size: 20px; font-weight: 700; color: #10AE75; margin-top: 8px; }
+  .sub { font-size: 12px; color: #9AA0A6; margin-top: 5px; }
+  .submit { margin-top: 15px; width: 100%; }
+  .to-register { text-align: center; color: #10AE75; font-size: 13px; margin-top: 15px; cursor: pointer; padding: 8px; }
+  .tips { margin-top: 35px; background: #fff; border-radius: 6px; padding: 12px; font-size: 12px; color: #9AA0A6; line-height: 1.8; }
+  .reg-page { padding: 16px 24px 20px; }
+  /* 首页 */
+  .ann-swiper { height: 44px; border-radius: 7px; overflow: hidden; margin-bottom: 12px; cursor: pointer; }
+  .ann-item { display: flex; align-items: center; background: #fff; height: 44px; padding: 0 12px; }
+  .ann-tag { background: #FF6B35; color: #fff; font-size: 10px; border-radius: 3px; padding: 2px 5px; margin-right: 8px; flex: none; }
+  .ann-title { font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .canteen-card { display: flex; align-items: center; background: #fff; border-radius: 8px; padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.04); cursor: pointer; }
+  .canteen-emoji { width: 48px; height: 48px; border-radius: 8px; background: #F0F9F5; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-right: 11px; flex: none; }
+  .canteen-body { flex: 1; min-width: 0; }
+  .canteen-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .canteen-name { font-size: 16px; font-weight: 700; }
+  .canteen-arrow { color: #C8C9CC; font-size: 18px; }
+  .canteen-info { color: #666; font-size: 13px; margin-bottom: 3px; }
+  .canteen-desc { color: #9AA0A6; font-size: 12px; margin-bottom: 7px; }
+  .canteen-foot { display: flex; justify-content: space-between; gap: 8px; color: #9AA0A6; font-size: 11px; border-top: 1px solid #F5F6F7; padding-top: 7px; }
+  .grp-title { font-size: 13px; color: #9AA0A6; margin: 8px 2px 6px; font-weight: 600; }
+  .dish-result { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 7px; padding: 11px 12px; margin-bottom: 7px; cursor: pointer; }
+  .dish-result-side { text-align: right; flex: none; margin-left: 10px; }
+  /* 食堂详情 / 窗口 */
+  .banner { background: linear-gradient(135deg, #10AE75, #35C98F); border-radius: 8px; padding: 16px 14px; color: #fff; margin-bottom: 12px; }
+  .banner .b-name { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .banner .tag { background: rgba(255,255,255,.25); color: #fff; }
+  .banner .b-line { font-size: 12px; opacity: .92; margin-top: 3px; }
+  .win-card { display: flex; align-items: center; background: #fff; border-radius: 8px; padding: 13px 14px; margin-bottom: 10px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .win-emoji-box { width: 44px; height: 44px; border-radius: 8px; background: #FFF7F0; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-right: 11px; flex: none; }
+  .win-main { flex: 1; min-width: 0; }
+  .win-name { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .win-desc { color: #9AA0A6; font-size: 12px; }
+  .win-right { text-align: right; color: #9AA0A6; font-size: 12px; flex: none; margin-left: 8px; }
+  .dish-card { display: flex; background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 10px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .dish-emoji { width: 52px; height: 52px; border-radius: 8px; background: #F7F8F7; display: flex; align-items: center; justify-content: center; font-size: 28px; margin-right: 11px; flex: none; }
+  .dish-left { flex: 1; min-width: 0; }
+  .dish-name { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .dish-desc { color: #9AA0A6; font-size: 12px; margin-bottom: 5px; }
+  .dish-meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .rating { color: #FF9500; }
+  .stock-tag { font-size: 11px; color: #10AE75; }
+  .stock-low { color: #FF6B35; }
+  .dish-right { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; flex: none; margin-left: 8px; }
+  .dish-price { font-size: 16px; }
+  .tag-soldout { color: #fff; background: #C8C9CC; font-size: 11px; padding: 2px 7px; border-radius: 3px; }
+  .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+  .qty-btn { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; border: 1px solid #10AE75; color: #10AE75; background: #fff; padding: 0; font-family: inherit; }
+  .qty-btn.plus { background: #10AE75; color: #fff; }
+  .qty-num { font-size: 14px; min-width: 16px; text-align: center; }
+  .cart-bar {
+    position: sticky; bottom: 10px; margin: 4px 0 2px; background: #2B2F33; color: #fff;
+    border-radius: 26px; display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 6px 6px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.22); z-index: 5;
+  }
+  .cart-info { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-height: 40px; }
+  .cart-icon { font-size: 22px; }
+  .cart-count { font-size: 12px; opacity: .85; }
+  .cart-amount { font-size: 13px; }
+  .cart-btn { background: #10AE75; color: #fff; border: 0; border-radius: 20px; padding: 10px 22px; font-size: 14px; cursor: pointer; font-family: inherit; min-height: 40px; }
+  /* 弹层 */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: #fff; width: 100%; max-width: 430px; max-height: 88dvh; overflow-y: auto; border-radius: 14px 14px 0 0; padding: 16px 14px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  .sheet-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+  .sheet .form-item { background: #F7F8F7; }
+  .sheet-actions { display: flex; gap: 10px; margin-top: 6px; }
+  .sheet-actions button { flex: 1; }
+  .detail-head { display: flex; align-items: center; margin-bottom: 12px; }
+  .detail-emoji { width: 56px; height: 56px; border-radius: 10px; background: #F7F8F7; display: flex; align-items: center; justify-content: center; font-size: 32px; margin-right: 12px; flex: none; }
+  .detail-name { font-size: 17px; font-weight: 700; margin-bottom: 5px; }
+  .detail-close { margin-left: auto; width: 36px; height: 36px; border: 0; background: none; font-size: 16px; color: #9AA0A6; cursor: pointer; }
+  .detail-stats { display: flex; background: #F7F8F7; border-radius: 8px; padding: 10px 0; margin-bottom: 10px; }
+  .ds-item { flex: 1; text-align: center; }
+  .ds-num { font-size: 16px; font-weight: 700; }
+  .ds-label { font-size: 11px; color: #9AA0A6; margin-top: 2px; }
+  .detail-desc { color: #666; font-size: 13px; margin-bottom: 12px; }
+  .rev-title { display: flex; justify-content: space-between; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+  .rev-empty { color: #9AA0A6; font-size: 12px; padding: 10px 0; }
+  .rev-item { border-bottom: 1px solid #F0F0F0; padding: 9px 0; }
+  .rev-item:last-child { border-bottom: 0; }
+  .rev-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .rev-user { font-weight: 600; font-size: 13px; }
+  .rev-stars { color: #FF9500; font-size: 12px; letter-spacing: 1px; }
+  .rev-content { font-size: 13px; color: #444; }
+  .rev-reply { background: #F0F9F5; border-radius: 6px; padding: 7px 9px; margin-top: 6px; font-size: 12px; }
+  .rev-reply-label { color: #10AE75; font-weight: 600; margin-right: 6px; }
+  .rev-time { margin-top: 5px; }
+  .detail-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+  .add-cart-btn { padding: 0 30px; }
+  .soldout-tip { width: 100%; text-align: center; color: #9AA0A6; font-size: 13px; padding: 10px 0; }
+  /* 购物车 / 订单 */
+  .win-info { display: flex; align-items: center; justify-content: space-between; }
+  .win-info-name { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+  .item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F0F0F0; }
+  .item:last-of-type { border-bottom: 0; }
+  .item-name { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .item-price { color: #9AA0A6; font-size: 12px; }
+  .item-right { display: flex; align-items: center; gap: 12px; }
+  .item-subtotal { font-weight: 600; }
+  .total-row { display: flex; justify-content: space-between; padding-top: 11px; margin-top: 4px; border-top: 1px solid #F0F0F0; font-size: 14px; }
+  .total-price { font-size: 17px; }
+  .seg { display: flex; background: #F0F2F1; border-radius: 18px; padding: 3px; }
+  .seg button { border: 0; background: none; padding: 6px 22px; border-radius: 15px; font-size: 13px; color: #666; cursor: pointer; font-family: inherit; min-height: 32px; }
+  .seg button.on { background: #10AE75; color: #fff; font-weight: 600; }
+  .remark-input { width: 100%; border: 0; outline: 0; background: #F7F8F7; border-radius: 6px; padding: 10px; font-size: 14px; font-family: inherit; resize: vertical; min-height: 54px; margin-top: 7px; }
+  .submit-bar { position: sticky; bottom: 10px; display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 26px; padding: 6px 6px 6px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.14); margin-top: 4px; }
+  .submit-amount { font-size: 17px; margin-left: 8px; }
+  .submit-btn { padding: 0 28px; }
+  .tabs { display: flex; background: #fff; border-bottom: 1px solid #EEF0EF; position: sticky; top: 0; z-index: 4; }
+  .tab { flex: 1; text-align: center; padding: 12px 0 10px; font-size: 13px; color: #666; cursor: pointer; border-bottom: 2px solid transparent; min-height: 42px; }
+  .tab.active { color: #10AE75; font-weight: 600; border-bottom-color: #10AE75; }
+  .order-card { background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 10px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .order-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .order-no { font-size: 12px; color: #9AA0A6; }
+  .order-body { display: flex; justify-content: space-between; }
+  .order-window { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .order-amount { text-align: right; flex: none; margin-left: 10px; }
+  .pickup-badge { background: #FFF4E8; border-radius: 6px; padding: 3px 8px; margin-bottom: 5px; }
+  .pb-label { font-size: 10px; color: #FF6B35; margin-right: 4px; }
+  .pb-no { font-size: 16px; font-weight: 700; color: #FF6B35; }
+  .calling-text { color: #FF6B35; font-size: 12px; font-weight: 600; margin-top: 3px; }
+  .order-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #F5F6F7; }
+  .status-card { background: linear-gradient(135deg, #10AE75, #35C98F); border-radius: 8px; padding: 16px 14px; color: #fff; margin-bottom: 10px; }
+  .status-card.grey { background: linear-gradient(135deg, #9AA0A6, #B9BEC4); }
+  .status-text { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .queue-card { display: flex; align-items: center; background: #FFF7F0; border: 1px solid #FFE3CC; border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .qc-left { text-align: center; margin-right: 16px; flex: none; }
+  .qc-label { font-size: 11px; color: #FF6B35; }
+  .qc-no { font-size: 30px; font-weight: 800; color: #FF6B35; line-height: 1.15; }
+  .qc-window { font-weight: 600; margin-bottom: 3px; }
+  .qc-calling { color: #FF6B35; font-weight: 700; }
+  .info-row { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; font-size: 13px; }
+  .info-row .k { color: #9AA0A6; flex: none; }
+  .action-row { display: flex; gap: 10px; margin-top: 4px; }
+  .action-row button { flex: 1; }
+  /* 我的 */
+  .user-card { display: flex; align-items: center; background: linear-gradient(135deg, #10AE75, #35C98F); border-radius: 8px; padding: 20px 15px; color: #fff; margin-bottom: 10px; }
+  .avatar { width: 55px; height: 55px; border-radius: 50%; background: rgba(255,255,255,.28); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; margin-right: 12px; flex: none; }
+  .user-name { font-size: 18px; font-weight: 700; margin-bottom: 5px; }
+  .user-meta { display: flex; align-items: center; gap: 6px; }
+  .user-meta .tag { background: rgba(255,255,255,.25); color: #fff; }
+  .user-meta .muted { color: rgba(255,255,255,.85); }
+  /* 评价 */
+  .review-dish { text-align: center; margin-bottom: 12px; }
+  .review-dish-name { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .stars { display: flex; justify-content: center; gap: 8px; }
+  .star { font-size: 34px; color: #E3E5E4; cursor: pointer; background: none; border: 0; padding: 4px; line-height: 1; }
+  .star.on { color: #FF9500; }
+  .star-tip { text-align: center; color: #FF9500; font-size: 13px; margin: 6px 0 12px; }
+  /* 公告 */
+  .ann-card { background: #fff; border-radius: 8px; padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .ann-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 7px; }
+  .ann-card .ann-title { font-size: 15px; font-weight: 700; white-space: normal; }
+  .ann-content { font-size: 13px; color: #555; line-height: 1.65; }
+  .ann-foot { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 9px; border-top: 1px solid #F5F6F7; }
+  /* 管理后台 */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat-card { background: #fff; border-radius: 8px; padding: 12px 2px 10px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .stat-num { font-size: 17px; font-weight: 800; color: #10AE75; }
+  .stat-label { font-size: 11px; color: #9AA0A6; margin-top: 3px; }
+  .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .menu-item { background: #fff; border-radius: 8px; padding: 16px 0 13px; text-align: center; font-size: 13px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .menu-icon { width: 44px; height: 44px; border-radius: 12px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .top-row, .recent-row { display: flex; align-items: center; padding: 8px 0; border-bottom: 1px solid #F5F6F7; }
+  .top-row:last-child, .recent-row:last-child { border-bottom: 0; }
+  .top-rank { width: 22px; height: 22px; border-radius: 50%; background: #F0F2F1; color: #9AA0A6; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; margin-right: 10px; flex: none; }
+  .top-rank.hot { background: #FF6B35; color: #fff; }
+  .top-main, .recent-main { flex: 1; min-width: 0; }
+  .top-name, .recent-no { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+  .top-sales { color: #FF6B35; font-size: 12px; font-weight: 600; }
+  .recent-side { text-align: right; }
+  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+  .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .filter-picker { background: #fff; border-radius: 18px; padding: 8px 12px; font-size: 13px; border: 0; font-family: inherit; color: #333; max-width: 62%; min-height: 36px; }
+  .add-btn { font-size: 13px; line-height: 2.2; padding: 0 16px; flex: none; }
+  .cell-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .cell-title { font-size: 15px; font-weight: 600; }
+  .cell-actions { display: flex; gap: 14px; flex: none; }
+  .act { color: #10AE75; font-size: 13px; cursor: pointer; padding: 4px 0; }
+  .act.danger { color: #E64340; }
+  .cell-line { font-size: 12px; margin-top: 3px; line-height: 1.5; }
+  .cell-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; padding-top: 9px; border-top: 1px solid #F5F6F7; }
+  .op-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .switch { position: relative; width: 48px; height: 28px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; z-index: 2; }
+  .switch .track { position: absolute; inset: 0; background: #E3E5E4; border-radius: 14px; transition: background .15s; }
+  .switch .track::after { content: ""; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch input:checked + .track { background: #10AE75; }
+  .switch input:checked + .track::after { left: 22px; }
+  /* toast / 确认框 */
+  #toast {
+    position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,.78); color: #fff; font-size: 14px; padding: 11px 20px;
+    border-radius: 8px; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .18s;
+    max-width: 82vw; text-align: center; line-height: 1.5;
+  }
+  #toast.show { opacity: 1; }
+  .confirm-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 90; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .confirm-box { background: #fff; border-radius: 12px; width: 100%; max-width: 320px; overflow: hidden; }
+  .confirm-msg { padding: 22px 20px 18px; text-align: center; font-size: 15px; line-height: 1.6; }
+  .confirm-btns { display: flex; border-top: 1px solid #F0F0F0; }
+  .confirm-btns button { flex: 1; border: 0; background: none; padding: 14px 0; font-size: 15px; cursor: pointer; font-family: inherit; min-height: 48px; }
+  .confirm-btns .c-cancel { color: #666; border-right: 1px solid #F0F0F0; }
+  .confirm-btns .c-ok { color: #10AE75; font-weight: 600; }
+  .confirm-btns .c-ok.red { color: #E64340; }
+</style>
+</head>
+<body>
+<div id="phone">
+  <div id="navbar">
+    <button id="nav-back" class="hidden" data-act="back" aria-label="返回">‹</button>
+    <div id="nav-title">登录</div>
+  </div>
+  <div id="main"></div>
+  <div id="tabbar" class="hidden"></div>
+</div>
+<div id="overlay"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ============ 种子数据（原项目 server/sql/init.sql） ============ */
+var LS_KEY = "canteen_github_v1";
+function seedDB() {
+  var now = Date.now(), M = 60000;
+  var dishesRaw = [
+    [1,"鱼香肉丝",12,"经典川菜，酸甜微辣，下饭神器","热菜",320,4.8,null],
+    [1,"宫保鸡丁",13,"鸡肉滑嫩，花生酥脆","热菜",285,4.7,null],
+    [1,"麻婆豆腐",8,"麻辣鲜香，嫩滑爽口","热菜",410,4.6,null],
+    [1,"剁椒鱼头",22,"鲜辣入味，鱼肉细嫩","硬菜",96,4.9,0],
+    [1,"时蔬小炒",7,"当日新鲜时蔬","素菜",260,4.5,null],
+    [2,"蜜汁叉烧饭",16,"叉烧甜香，配例汤","套餐",230,4.7,null],
+    [2,"广式烧鸭饭",16,"皮脆肉嫩，配酸梅酱","套餐",198,4.6,null],
+    [2,"腊味煲仔饭",18,"腊肠腊肉双拼，锅巴香脆","套餐",120,4.8,null],
+    [2,"白切鸡饭",15,"原汁原味，姜葱蘸料","套餐",88,4.5,null],
+    [3,"两荤一素套餐",13,"每日现炒，荤素搭配","套餐",520,4.4,20],
+    [3,"三荤一素套餐",16,"分量十足，随心搭配","套餐",430,4.5,null],
+    [3,"红烧狮子头饭",14,"手工狮子头，浓汁入味","套餐",150,4.6,null],
+    [4,"皮蛋瘦肉粥",6,"绵滑细腻，皮蛋鲜香","粥品",340,4.6,null],
+    [4,"鸡蛋灌饼",5,"外酥里嫩，加烤肠更香","面点",380,4.7,null],
+    [4,"牛肉拉面",10,"汤清面劲，牛肉片薄","面食",420,4.8,null],
+    [5,"兰州牛肉面",11,"一清二白三红四绿","面食",510,4.7,15],
+    [5,"油泼刀削面",12,"面宽劲道，油泼辣子香","面食",300,4.8,null],
+    [5,"新疆大盘鸡面",18,"鸡肉土豆炖得软烂，配宽面","硬菜",140,4.9,5],
+    [5,"臊子面",10,"酸辣鲜香，陕西风味","面食",270,4.5,null],
+    [6,"麻辣烫(自选)",15,"荤素自选，称重计价","烫煮",460,4.6,null],
+    [6,"冒菜",16,"川式冒菜，麻辣过瘾","烫煮",210,4.5,null],
+    [6,"骨汤麻辣拌",14,"骨汤熬制，拌料丰富","烫煮",180,4.4,null],
+    [7,"韩式石锅拌饭",16,"锅巴焦香，辣酱拌匀","简餐",240,4.7,null],
+    [7,"日式咖喱猪排饭",18,"猪排酥脆，咖喱浓郁","简餐",190,4.8,null],
+    [7,"照烧鸡腿饭",17,"照烧酱汁，鸡腿脱骨","简餐",160,4.6,null],
+    [8,"杨枝甘露",9,"芒果西柚，香甜清爽","饮品",300,4.8,null],
+    [8,"珍珠奶茶",7,"经典珍珠，茶香奶浓","饮品",520,4.5,null],
+    [8,"提拉米苏",12,"咖啡酒香，入口即化","甜品",130,4.9,null],
+    [9,"鸡肉咖喱饭",15,"泰式黄咖喱，椰香浓郁","简餐",220,4.7,null],
+    [9,"牛肉咖喱饭",18,"牛腩软烂，咖喱浓稠","简餐",150,4.8,null],
+    [9,"蔬菜咖喱饭",12,"清爽蔬菜，素食友好","简餐",90,4.4,null],
+    [10,"鸡胸肉沙拉",14,"高蛋白低脂，配油醋汁","轻食",180,4.6,null],
+    [10,"全麦火腿三明治",10,"全麦面包，火腿生菜","轻食",260,4.5,null],
+    [10,"藜麦能量碗",16,"藜麦+牛油果+鸡胸","轻食",110,4.7,null],
+    [11,"铁板黑椒牛柳炒饭",15,"黑椒浓郁，锅气十足","炒饭",280,4.7,null],
+    [11,"铁板照烧鸡意面",16,"意面Q弹，照烧汁甜","意面",170,4.6,null],
+    [11,"铁板虾仁炒饭",17,"虾仁鲜甜，粒粒分明","炒饭",140,4.8,null]
+  ];
+  return {
+    users: [
+      {id:1, username:"admin", password:"admin123", nickname:"系统管理员", role:"admin", phone:"13800000000", status:1, created_at:now-90*24*60*M},
+      {id:2, username:"student01", password:"123456", nickname:"张三", role:"student", phone:"13900000001", status:1, created_at:now-60*24*60*M},
+      {id:3, username:"student02", password:"123456", nickname:"李四", role:"student", phone:"13900000002", status:1, created_at:now-50*24*60*M},
+      {id:4, username:"teacher01", password:"123456", nickname:"王老师", role:"teacher", phone:"13700000001", status:1, created_at:now-40*24*60*M}
+    ],
+    canteens: [
+      {id:1, name:"第一食堂", location:"学生公寓A区1栋旁", description:"大众家常菜为主，全天候供应，性价比高", open_time:"06:30", close_time:"21:00", status:1, sort:1},
+      {id:2, name:"第二食堂", location:"图书馆东侧", description:"汇聚各地风味，二楼为风味小吃区", open_time:"07:00", close_time:"20:30", status:1, sort:2},
+      {id:3, name:"风味食堂", location:"教学楼主楼一层", description:"以特色窗口为主，适合课间快速用餐", open_time:"08:00", close_time:"19:30", status:1, sort:3}
+    ],
+    windows: [
+      {id:1, canteen_id:1, name:"川湘小炒", description:"麻辣鲜香的川湘家常菜", status:1, sort:1},
+      {id:2, canteen_id:1, name:"粤式烧腊", description:"广式烧腊、叉烧饭、煲仔饭", status:1, sort:2},
+      {id:3, canteen_id:1, name:"营养快餐", description:"两荤一素营养搭配套餐", status:1, sort:3},
+      {id:4, canteen_id:1, name:"粥粉面档", description:"各式粥品、粉面、小笼包", status:1, sort:4},
+      {id:5, canteen_id:2, name:"西北面馆", description:"手工拉面、刀削面、大盘鸡", status:1, sort:1},
+      {id:6, canteen_id:2, name:"麻辣烫", description:"自选食材麻辣烫、冒菜", status:1, sort:2},
+      {id:7, canteen_id:2, name:"日韩料理", description:"韩式拌饭、日式简餐", status:1, sort:3},
+      {id:8, canteen_id:2, name:"甜品烘焙", description:"蛋糕、奶茶、鲜榨果汁", status:1, sort:4},
+      {id:9, canteen_id:3, name:"咖喱饭馆", description:"东南亚风味咖喱饭", status:1, sort:1},
+      {id:10, canteen_id:3, name:"轻食沙拉", description:"低卡轻食、全麦三明治", status:1, sort:2},
+      {id:11, canteen_id:3, name:"铁板厨房", description:"铁板炒饭、铁板意面", status:1, sort:3}
+    ],
+    dishes: dishesRaw.map(function(d, i){
+      return {id:i+1, window_id:d[0], name:d[1], price:d[2], description:d[3], category:d[4], sales:d[5], rating:d[6], stock:d[7], status:1, sort:i+1};
+    }),
+    announcements: [
+      {id:1, title:"欢迎使用高校食堂管理系统", content:"本系统支持线上浏览菜品、提前下单、到窗口自提或堂食，欢迎同学们使用！", status:1, created_by:1, created_at:now-3*24*60*M},
+      {id:2, title:"第一食堂营养快餐窗口上新", content:"营养快餐窗口推出每日特价套餐，仅需 12 元，先到先得！", status:1, created_by:1, created_at:now-2*24*60*M},
+      {id:3, title:"关于就餐高峰期错峰用餐的倡议", content:"建议同学们尽量避开 11:40-12:20 高峰时段，减少排队等待时间。", status:1, created_by:1, created_at:now-1*24*60*M}
+    ],
+    orders: [
+      {id:1, order_no:"20261117001", user_id:2, canteen_id:1, window_id:1, dining_type:"takeout", remark:"少放辣椒", total:20, status:"processing", pickup_no:"001", queue_state:"calling", created_at:now-9*M,
+       items:[{dish_id:1,name:"鱼香肉丝",price:12,qty:1},{dish_id:3,name:"麻婆豆腐",price:8,qty:1}]},
+      {id:2, order_no:"20261117002", user_id:3, canteen_id:1, window_id:1, dining_type:"dine_in", remark:"", total:13, status:"processing", pickup_no:"002", queue_state:"waiting", created_at:now-6*M,
+       items:[{dish_id:2,name:"宫保鸡丁",price:13,qty:1}]},
+      {id:3, order_no:"20261117003", user_id:4, canteen_id:1, window_id:3, dining_type:"dine_in", remark:"", total:13, status:"completed", pickup_no:"003", queue_state:"picked", created_at:now-30*M,
+       items:[{dish_id:10,name:"两荤一素套餐",price:13,qty:1}]},
+      {id:4, order_no:"20261117004", user_id:2, canteen_id:2, window_id:5, dining_type:"takeout", remark:"", total:11, status:"processing", pickup_no:"001", queue_state:"waiting", created_at:now-3*M,
+       items:[{dish_id:16,name:"兰州牛肉面",price:11,qty:1}]},
+      {id:5, order_no:"20261117005", user_id:3, canteen_id:1, window_id:1, dining_type:"takeout", remark:"", total:13, status:"completed", pickup_no:"004", queue_state:"picked", created_at:now-45*M,
+       items:[{dish_id:2,name:"宫保鸡丁",price:13,qty:1}]}
+    ],
+    reviews: [
+      {id:1, order_id:3, user_id:4, dish_id:10, rating:5, content:"分量足，出餐很快，窗口阿姨态度很好。", reply:"谢谢老师的认可，我们会继续保持出餐速度。", created_at:now-15*M},
+      {id:2, order_id:5, user_id:3, dish_id:2, rating:3, content:"今天鸡丁偏咸，花生有点软。", reply:"", created_at:now-30*M}
+    ],
+    cart: null,
+    seq: {user:5, canteen:4, window:12, dish:38, announcement:4, order:6, review:3}
+  };
+}
+function loadDB() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw) { var d = JSON.parse(raw); if (d && d.users && d.dishes) return d; }
+  } catch (e) {}
+  var s = seedDB();
+  try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {}
+  return s;
+}
+var DB = loadDB();
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {} }
+
+/* ============ 工具 ============ */
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function money(v) { return "¥" + Number(v || 0).toFixed(2); }
+function pad(n, l) { n = String(n); while (n.length < (l || 2)) n = "0" + n; return n; }
+function fmtTime(ts) { var d = new Date(ts); return pad(d.getMonth()+1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function fmtDate(ts) { var d = new Date(ts); return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function isToday(ts) { var d = new Date(ts), n = new Date(); return d.getFullYear()===n.getFullYear() && d.getMonth()===n.getMonth() && d.getDate()===n.getDate(); }
+var STATUS = { pending:{t:"待处理",c:"tag-orange"}, processing:{t:"制作中",c:"tag-blue"}, completed:{t:"已完成",c:""}, cancelled:{t:"已取消",c:"tag-gray"} };
+var ROLE = { student:"学生", teacher:"教师", admin:"管理员" };
+var CATE_EMOJI = {"热菜":"🍲","凉菜":"🥗","主食":"🍚","米饭":"🍚","面食":"🍜","面点":"🍜","小吃":"🍢","汤类":"🥣","粥品":"🥣","饮品":"🥤","甜品":"🍰","水果":"🍉","套餐":"🍱","烧烤":"🍢","卤味":"🍖","硬菜":"🍖","素菜":"🥬","烫煮":"🍲","简餐":"🍱","轻食":"🥗","炒饭":"🍚","意面":"🍝","其他":"🍽️"};
+function dishEmoji(cat) { return CATE_EMOJI[cat] || "🍽️"; }
+var WIN_KW = [["快餐","🍱"],["套餐","🍱"],["营养","🥗"],["面","🍜"],["粉","🍜"],["饺子","🥟"],["麻辣","🌶️"],["川","🌶️"],["粥","🥣"],["甜品","🍰"],["奶茶","🧋"],["烧腊","🍖"],["咖喱","🍛"],["沙拉","🥗"],["铁板","🍳"],["日韩","🍱"]];
+function windowEmoji(name) { for (var i=0;i<WIN_KW.length;i++) if ((name||"").indexOf(WIN_KW[i][0]) >= 0) return WIN_KW[i][1]; return "🍽️"; }
+function stars(n) { var s=""; for (var i=1;i<=5;i++) s += i<=n ? "★" : "☆"; return s; }
+function byId(list, id) { for (var i=0;i<list.length;i++) if (list[i].id === id) return list[i]; return null; }
+function user() { return session ? byId(DB.users, session) : null; }
+function canteenOf(w) { return w ? byId(DB.canteens, w.canteen_id) : null; }
+function sorted(list) { return list.slice().sort(function(a,b){ return (a.sort||0)-(b.sort||0) || a.id-b.id; }); }
+
+var toastTimer = null;
+function toast(msg) {
+  var el = document.getElementById("toast");
+  el.textContent = msg; el.className = "show";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.className = ""; }, 1900);
+}
+
+/* ============ 状态与导航 ============ */
+var session = null;                 /* 每次打开都先到登录页，不自动跳过 */
+var stack = [{page:"login", params:{}}];
+var ui = { annIdx:0, search:null, keyword:"", orderTab:"", adminOrderTab:"", adminOrderKw:"",
+           adminUserKw:"", adminWinCanteen:0, adminDishWindow:0, dining:"dine_in", remark:"",
+           reviewRating:5, sheet:null, confirm:null };
+var annTimer = null;
+function cur() { return stack[stack.length-1]; }
+function go(page, params) { stack.push({page:page, params:params||{}}); render(true); }
+function goReplace(page, params) { stack[stack.length-1] = {page:page, params:params||{}}; render(true); }
+function back() { if (stack.length > 1) { stack.pop(); render(true); } }
+function switchTab(page) { stack = [{page:page, params:{}}]; render(true); }
+var TITLES = { login:"登录", register:"注册", home:"高校食堂", orders:"我的订单", profile:"我的",
+  canteen:"食堂详情", window:"窗口菜品", cart:"购物车", orderDetail:"订单详情", review:"评价菜品",
+  password:"修改密码", announcements:"食堂公告", admin:"管理后台", adminCanteens:"食堂管理",
+  adminWindows:"窗口管理", adminDishes:"菜品管理", adminOrders:"订单管理", adminUsers:"用户管理",
+  adminAnnouncements:"公告管理" };
+var TAB_PAGES = { home:1, orders:1, profile:1 };
+
+function render(scrollTop) {
+  var c = cur();
+  document.getElementById("nav-title").textContent = TITLES[c.page] || "高校食堂";
+  document.getElementById("nav-back").className = stack.length > 1 ? "" : "hidden";
+  var main = document.getElementById("main");
+  main.innerHTML = PAGES[c.page](c.params);
+  if (scrollTop) main.scrollTop = 0;
+  var tb = document.getElementById("tabbar");
+  if (session && TAB_PAGES[c.page]) {
+    tb.className = "";
+    tb.innerHTML = [["home","🏠","首页"],["orders","📋","订单"],["profile","👤","我的"]].map(function(t){
+      return '<button class="tab-item' + (c.page===t[0] ? " active" : "") + '" data-act="tab" data-id="' + t[0] + '">' +
+        '<span class="tab-ico">' + t[1] + '</span><span>' + t[2] + '</span></button>';
+    }).join("");
+  } else { tb.className = "hidden"; tb.innerHTML = ""; }
+  renderOverlay();
+  /* 公告轮播 */
+  clearInterval(annTimer);
+  if (c.page === "home") {
+    annTimer = setInterval(function(){
+      var anns = DB.announcements.filter(function(a){ return a.status===1; });
+      if (anns.length < 2) return;
+      ui.annIdx = (ui.annIdx + 1) % anns.length;
+      var el = document.getElementById("ann-title");
+      if (el) el.textContent = anns[ui.annIdx].title;
+    }, 3500);
+  }
+}
+function renderOverlay() {
+  var ov = document.getElementById("overlay"), html = "";
+  if (ui.sheet) html += sheetHTML(ui.sheet);
+  if (ui.confirm) {
+    html += '<div class="confirm-mask"><div class="confirm-box"><div class="confirm-msg">' + esc(ui.confirm.msg) + '</div>' +
+      '<div class="confirm-btns"><button class="c-cancel" data-act="confirm-no">取消</button>' +
+      '<button class="c-ok' + (ui.confirm.red ? " red" : "") + '" data-act="confirm-yes">' + esc(ui.confirm.ok || "确定") + '</button></div></div></div>';
+  }
+  ov.innerHTML = html;
+}
+function confirmBox(msg, fn, ok, red) { ui.confirm = {msg:msg, fn:fn, ok:ok, red:red}; renderOverlay(); }
+function emptyHTML(icon, text, sub) {
+  return '<div class="empty"><div class="empty-icon">' + icon + '</div><div>' + text + '</div>' +
+    (sub ? '<div class="muted" style="margin-top:5px">' + sub + '</div>' : "") + '</div>';
+}
+
+/* ============ 购物车 ============ */
+function cartQty(dishId) { return DB.cart && DB.cart.items[dishId] ? DB.cart.items[dishId] : 0; }
+function cartList() {
+  if (!DB.cart) return [];
+  return Object.keys(DB.cart.items).map(function(k){
+    var d = byId(DB.dishes, Number(k));
+    return d ? {dish:d, qty:DB.cart.items[k]} : null;
+  }).filter(Boolean);
+}
+function cartTotals() {
+  var n = 0, amt = 0;
+  cartList().forEach(function(i){ n += i.qty; amt += i.dish.price * i.qty; });
+  return {count:n, amount:Math.round(amt*100)/100};
+}
+function addToCart(dishId) {
+  var d = byId(DB.dishes, dishId);
+  if (!d || d.status !== 1) return;
+  if (d.stock !== null && d.stock !== undefined && cartQty(dishId) >= d.stock) { toast(d.stock === 0 ? "该菜品已售罄" : "库存不足，仅剩 " + d.stock + " 份"); return; }
+  if (DB.cart && DB.cart.window_id !== d.window_id && cartTotals().count > 0) {
+    var w = byId(DB.windows, DB.cart.window_id);
+    confirmBox("购物车已有「" + (w ? w.name : "") + "」的菜品，本单仅限一个窗口。清空原购物车并加入这道菜？", function(){
+      DB.cart = {window_id:d.window_id, items:{}};
+      DB.cart.items[dishId] = 1; save(); render(false); toast("已加入购物车");
+    }, "清空并加入");
+    return;
+  }
+  if (!DB.cart) DB.cart = {window_id:d.window_id, items:{}};
+  DB.cart.items[dishId] = cartQty(dishId) + 1;
+  save(); render(false);
+}
+function minusFromCart(dishId) {
+  if (!DB.cart) return;
+  var q = cartQty(dishId) - 1;
+  if (q <= 0) delete DB.cart.items[dishId]; else DB.cart.items[dishId] = q;
+  if (cartTotals().count === 0) DB.cart = null;
+  save(); render(false);
+}
+function qtyCtrl(dishId) {
+  var q = cartQty(dishId);
+  return '<span class="qty-ctrl">' +
+    (q > 0 ? '<button class="qty-btn" data-act="minus" data-id="' + dishId + '" aria-label="减少">−</button><span class="qty-num">' + q + '</span>' : "") +
+    '<button class="qty-btn plus" data-act="plus" data-id="' + dishId + '" aria-label="加入购物车">＋</button></span>';
+}
+
+/* ============ 页面 ============ */
+var PAGES = {};
+PAGES.login = function() {
+  return '<div class="login-page">' +
+    '<div class="hero"><div class="logo">🍚</div><div class="slogan">高校食堂管理系统</div>' +
+    '<div class="sub">在线点餐 · 食堂窗口 · 美味直达</div></div>' +
+    '<div class="form-item"><span class="form-label">用户名</span><input class="form-input" id="login-user" placeholder="请输入用户名" maxlength="20" autocomplete="username"></div>' +
+    '<div class="form-item"><span class="form-label">密码</span><input class="form-input" id="login-pass" type="password" placeholder="请输入密码" maxlength="20" autocomplete="current-password"></div>' +
+    '<button class="btn-primary submit" data-act="login">登 录</button>' +
+    '<div role="button" class="to-register" data-act="go-register">没有账号？立即注册</div>' +
+    '<div class="tips"><div>演示账号：学生 student01 / 123456</div><div>管理员 admin / admin123</div></div></div>';
+};
+PAGES.register = function() {
+  return '<div class="reg-page">' +
+    '<div class="form-item"><span class="form-label">用户名</span><input class="form-input" id="reg-user" placeholder="4-20位字母数字下划线" maxlength="20"></div>' +
+    '<div class="form-item"><span class="form-label">昵称</span><input class="form-input" id="reg-nick" placeholder="你的昵称(可留空)" maxlength="20"></div>' +
+    '<div class="form-item"><span class="form-label">密码</span><input class="form-input" id="reg-pass" type="password" placeholder="6-20位密码" maxlength="20"></div>' +
+    '<div class="form-item"><span class="form-label">确认密码</span><input class="form-input" id="reg-pass2" type="password" placeholder="再次输入密码" maxlength="20"></div>' +
+    '<div class="form-item"><span class="form-label">手机号</span><input class="form-input" id="reg-phone" placeholder="选填" maxlength="11"></div>' +
+    '<div class="form-item"><span class="form-label">身份</span><select class="form-input" id="reg-role"><option value="student">学生</option><option value="teacher">教师</option></select></div>' +
+    '<button class="btn-primary submit" data-act="register">注 册</button></div>';
+};
+PAGES.home = function() {
+  var anns = DB.announcements.filter(function(a){ return a.status===1; })
+    .sort(function(a,b){ return b.created_at-a.created_at; });
+  var canteens = sorted(DB.canteens);
+  var openCount = canteens.filter(function(c){ return c.status===1; }).length;
+  var h = '<div class="container">' +
+    '<div class="search-bar"><input class="search-input" id="search-kw" placeholder="搜索菜品、食堂" value="' + esc(ui.keyword) + '">' +
+    '<button class="search-btn" data-act="search">搜索</button></div>';
+  if (anns.length) {
+    if (ui.annIdx >= anns.length) ui.annIdx = 0;
+    h += '<div role="button" class="ann-swiper" data-act="go-announcements"><div class="ann-item"><span class="ann-tag">公告</span>' +
+      '<span class="ann-title" id="ann-title">' + esc(anns[ui.annIdx].title) + '</span></div></div>';
+  }
+  h += '<div class="section-title"><span>食堂一览</span><span class="section-sub">' + openCount + ' 家食堂营业中</span></div>';
+  if (!canteens.length) h += emptyHTML("🍽️", "暂无食堂信息");
+  canteens.forEach(function(c){
+    var wins = DB.windows.filter(function(w){ return w.canteen_id===c.id; });
+    var dishCount = DB.dishes.filter(function(d){ return wins.some(function(w){ return w.id===d.window_id; }) && d.status===1; }).length;
+    h += '<div role="button" class="canteen-card" data-act="go-canteen" data-id="' + c.id + '">' +
+      '<div class="canteen-emoji">🏫</div><div class="canteen-body">' +
+      '<div class="canteen-head"><div class="canteen-name">' + esc(c.name) + ' ' +
+      (c.status===1 ? '<span class="tag">营业中</span>' : '<span class="tag tag-gray">歇业</span>') + '</div>' +
+      '<div class="canteen-arrow">›</div></div>' +
+      '<div class="canteen-info">' + esc(c.location) + '</div>' +
+      '<div class="canteen-desc">' + esc(c.description) + '</div>' +
+      '<div class="canteen-foot"><span>营业时间 ' + esc(c.open_time) + ' - ' + esc(c.close_time) + '</span>' +
+      '<span>' + wins.length + ' 个窗口 · ' + dishCount + ' 道菜品</span></div></div></div>';
+  });
+  if (ui.search) {
+    h += '<div class="section-title" style="margin-top:14px"><span>搜索结果</span><span role="button" class="section-sub" data-act="clear-search" style="cursor:pointer;padding:6px 2px">清除</span></div>';
+    if (ui.search.canteens.length) h += '<div class="grp-title">食堂</div>';
+    ui.search.canteens.forEach(function(c){
+      var wc = DB.windows.filter(function(w){ return w.canteen_id===c.id; }).length;
+      h += '<div role="button" class="dish-result" data-act="go-canteen" data-id="' + c.id + '"><div><div class="dish-name">🏫 ' + esc(c.name) +
+        ' <span class="tag">食堂</span></div><div class="muted">' + esc(c.location) + ' · 营业 ' + esc(c.open_time) + '-' + esc(c.close_time) + '</div></div>' +
+        '<div class="dish-result-side"><div class="muted">' + wc + ' 个窗口</div><div class="canteen-arrow">›</div></div></div>';
+    });
+    if (ui.search.dishes.length) h += '<div class="grp-title">菜品</div>';
+    ui.search.dishes.forEach(function(d){
+      var w = byId(DB.windows, d.window_id), c = canteenOf(w);
+      h += '<div role="button" class="dish-result" data-act="go-dish-window" data-id="' + d.id + '"><div><div class="dish-name">' + esc(d.name) +
+        ' <span class="tag">' + esc(d.category) + '</span></div><div class="muted">「' + esc(c?c.name:"") + ' · ' + esc(w?w.name:"") + '」</div></div>' +
+        '<div class="dish-result-side"><div class="price">' + money(d.price) + '</div><div class="muted">月售 ' + d.sales + '</div></div></div>';
+    });
+    if (!ui.search.canteens.length && !ui.search.dishes.length) h += emptyHTML("🔍", "未找到相关食堂或菜品");
+  }
+  return h + '</div>';
+};
+PAGES.canteen = function(p) {
+  var c = byId(DB.canteens, p.id);
+  if (!c) return '<div class="container">' + emptyHTML("🏫","食堂不存在") + '</div>';
+  var wins = sorted(DB.windows.filter(function(w){ return w.canteen_id===c.id; }));
+  var h = '<div class="container"><div class="banner"><div class="b-name">' + esc(c.name) + ' ' +
+    (c.status===1 ? '<span class="tag">营业中</span>' : '<span class="tag">歇业</span>') + '</div>' +
+    '<div class="b-line">📍 ' + esc(c.location) + '</div><div class="b-line">' + esc(c.description) + '</div>' +
+    '<div class="b-line">营业时间 ' + esc(c.open_time) + ' - ' + esc(c.close_time) + '</div></div>' +
+    '<div class="section-title"><span>选择窗口</span><span class="section-sub">' + wins.length + ' 个窗口</span></div>';
+  if (!wins.length) h += emptyHTML("🪟", "该食堂暂无窗口");
+  wins.forEach(function(w){
+    var dc = DB.dishes.filter(function(d){ return d.window_id===w.id && d.status===1; }).length;
+    h += '<div role="button" class="win-card" data-act="go-window" data-id="' + w.id + '">' +
+      '<div class="win-emoji-box">' + windowEmoji(w.name) + '</div>' +
+      '<div class="win-main"><div class="win-name">' + esc(w.name) + ' ' +
+      (w.status===1 ? '<span class="tag">营业</span>' : '<span class="tag tag-gray">歇业</span>') + '</div>' +
+      '<div class="win-desc">' + esc(w.description) + '</div></div>' +
+      '<div class="win-right"><div>' + dc + ' 道菜</div><div class="canteen-arrow">›</div></div></div>';
+  });
+  return h + '</div>';
+};
+PAGES.window = function(p) {
+  var w = byId(DB.windows, p.id);
+  if (!w) return '<div class="container">' + emptyHTML("🪟","窗口不存在") + '</div>';
+  var c = canteenOf(w);
+  var dishes = sorted(DB.dishes.filter(function(d){ return d.window_id===w.id; }));
+  var h = '<div class="container"><div class="banner"><div class="b-name">' + windowEmoji(w.name) + ' ' + esc(w.name) + '</div>' +
+    '<div class="b-line">「' + esc(c?c.name:"") + '」 ' + esc(w.description) + '</div></div>';
+  if (!dishes.length) h += emptyHTML("🥗", "该窗口暂无在售菜品");
+  dishes.forEach(function(d){
+    h += '<div role="button" class="dish-card" data-act="dish-detail" data-id="' + d.id + '">' +
+      '<div class="dish-emoji">' + dishEmoji(d.category) + '</div>' +
+      '<div class="dish-left"><div class="dish-name">' + esc(d.name) + ' <span class="tag">' + esc(d.category) + '</span></div>' +
+      '<div class="dish-desc">' + esc(d.description) + '</div>' +
+      '<div class="dish-meta"><span class="muted">月售 ' + d.sales + '</span><span class="muted rating">⭐ ' + Number(d.rating).toFixed(1) + '</span>';
+    if (d.stock !== null && d.stock !== undefined && d.stock > 5) h += '<span class="stock-tag">剩余 ' + d.stock + ' 份</span>';
+    if (d.stock !== null && d.stock !== undefined && d.stock > 0 && d.stock <= 5) h += '<span class="stock-tag stock-low">仅剩 ' + d.stock + ' 份</span>';
+    h += '</div></div><div class="dish-right"><div class="price dish-price">' + money(d.price) + '</div>';
+    if (d.status === 1 && d.stock === 0) h += '<span class="tag-soldout">已售罄</span>';
+    else if (d.status === 1) h += qtyCtrl(d.id);
+    else h += '<span class="tag tag-gray">已下架</span>';
+    h += '</div></div>';
+  });
+  var t = cartTotals();
+  if (DB.cart && t.count > 0) {
+    h += '<div class="cart-bar"><div role="button" class="cart-info" data-act="go-cart"><span class="cart-icon">🛒</span>' +
+      '<span><div class="cart-count">' + t.count + ' 件</div><div class="cart-amount">合计 <span class="price">' + money(t.amount) + '</span></div></span></div>' +
+      '<button class="cart-btn" data-act="go-cart">去下单</button></div>';
+  }
+  return h + '</div>';
+};
+PAGES.cart = function() {
+  var t = cartTotals();
+  if (!DB.cart || t.count === 0) {
+    return '<div class="container">' + emptyHTML("🛒", "购物车还是空的", "去食堂挑几道好吃的吧") +
+      '<div style="text-align:center"><button class="btn-primary" style="width:160px" data-act="tab" data-id="home">去点餐</button></div></div>';
+  }
+  var w = byId(DB.windows, DB.cart.window_id), c = canteenOf(w);
+  var h = '<div class="container"><div class="card win-info"><div><div class="win-info-name">' + esc(w?w.name:"") + '</div>' +
+    '<div class="muted">' + esc(c?c.name:"") + '</div></div><span class="tag">本单仅限此窗口</span></div><div class="card">';
+  cartList().forEach(function(i){
+    h += '<div class="item"><div><div class="item-name">' + esc(i.dish.name) + '</div>' +
+      '<div class="item-price">' + money(i.dish.price) + ' × ' + i.qty + '</div></div>' +
+      '<div class="item-right"><span class="item-subtotal">' + money(i.dish.price*i.qty) + '</span>' + qtyCtrl(i.dish.id) + '</div></div>';
+  });
+  h += '<div class="total-row"><span>合计</span><span class="price total-price">' + money(t.amount) + '</span></div></div>' +
+    '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;padding:2px 0 10px">' +
+    '<span style="color:#666">就餐方式</span><span class="seg">' +
+    '<button class="' + (ui.dining==="dine_in"?"on":"") + '" data-act="dining" data-id="dine_in">堂食</button>' +
+    '<button class="' + (ui.dining==="takeout"?"on":"") + '" data-act="dining" data-id="takeout">打包</button></span></div>' +
+    '<div class="muted">备注(选填)</div><textarea class="remark-input" id="cart-remark" placeholder="如: 不要香菜、少辣" maxlength="100">' + esc(ui.remark) + '</textarea></div>' +
+    '<div class="submit-bar"><span><span class="muted">共 ' + t.count + ' 件</span><span class="price submit-amount">' + money(t.amount) + '</span></span>' +
+    '<button class="btn-primary submit-btn" data-act="submit-order">提交订单</button></div></div>';
+  return h;
+};
+
+function orderCard(o, admin) {
+  var c = byId(DB.canteens, o.canteen_id), w = byId(DB.windows, o.window_id), u = byId(DB.users, o.user_id);
+  var st = STATUS[o.status] || {t:o.status, c:"tag-gray"};
+  var count = o.items.reduce(function(s,i){ return s+i.qty; }, 0);
+  var h = '<div role="button" class="order-card" data-act="' + (admin ? "admin-order-detail" : "go-order") + '" data-id="' + o.id + '">' +
+    '<div class="order-head"><span class="order-no">单号 ' + esc(o.order_no) + '</span><span class="tag ' + st.c + '">' + st.t + '</span></div>' +
+    '<div class="order-body"><div><div class="order-window">' + esc(c?c.name:"") + ' · ' + esc(w?w.name:"") + '</div>' +
+    '<div class="muted">' + (admin ? esc(u?u.username:"") + "（" + esc(u?u.nickname:"") + "）· " : "") + count + ' 件菜品 · ' + (o.dining_type==="takeout"?"打包":"堂食") + '</div>' +
+    '<div class="muted">' + fmtTime(o.created_at) + '</div>';
+  if (o.remark) h += '<div class="muted">备注：' + esc(o.remark) + '</div>';
+  h += '</div><div class="order-amount">';
+  if (o.pickup_no && o.status !== "cancelled")
+    h += '<div class="pickup-badge"><span class="pb-label">取餐号</span><span class="pb-no">' + esc(o.pickup_no) + '</span></div>';
+  h += '<div class="price">' + money(o.total) + '</div>';
+  if (o.queue_state === "calling" && o.status !== "cancelled" && o.status !== "completed")
+    h += '<div class="calling-text">已叫号，请取餐</div>';
+  h += '</div></div>';
+  if (admin) {
+    var btns = "";
+    if (o.status === "pending")
+      btns += '<button class="btn-plain mini-btn" data-act="admin-order-status" data-id="' + o.id + '" data-v="processing">接单制作</button>' +
+              '<button class="btn-plain mini-btn danger" data-act="admin-order-status" data-id="' + o.id + '" data-v="cancelled">取消</button>';
+    if (o.status === "processing" && o.queue_state === "waiting")
+      btns += '<button class="btn-primary mini-btn" data-act="admin-call" data-id="' + o.id + '">📣 叫号</button>';
+    if (o.status === "processing" && o.queue_state === "calling")
+      btns += '<button class="btn-plain mini-btn" data-act="admin-call" data-id="' + o.id + '">再次叫号</button>';
+    if (o.status === "processing")
+      btns += '<button class="btn-primary mini-btn" data-act="admin-order-status" data-id="' + o.id + '" data-v="completed">完成</button>';
+    if (btns) h += '<div class="order-foot">' + btns + '</div>';
+  } else if (o.status === "pending") {
+    h += '<div class="order-foot"><button class="btn-plain mini-btn" data-act="cancel-order" data-id="' + o.id + '">取消订单</button></div>';
+  }
+  return h + '</div>';
+}
+function orderTabs(current, act) {
+  var tabs = [["","全部"],["pending","待处理"],["processing","制作中"],["completed","已完成"],["cancelled","已取消"]];
+  return '<div class="tabs">' + tabs.map(function(t){
+    return '<div role="button" class="tab' + (current===t[0] ? " active" : "") + '" data-act="' + act + '" data-id="' + t[0] + '">' + t[1] + '</div>';
+  }).join("") + '</div>';
+}
+PAGES.orders = function() {
+  var list = DB.orders.filter(function(o){ return o.user_id === session && (!ui.orderTab || o.status === ui.orderTab); })
+    .sort(function(a,b){ return b.created_at - a.created_at; });
+  var h = orderTabs(ui.orderTab, "order-tab") + '<div class="container">';
+  if (!list.length) h += emptyHTML("📋", "暂无订单", "快去食堂点一份美味吧");
+  list.forEach(function(o){ h += orderCard(o, false); });
+  return h + '</div>';
+};
+PAGES.orderDetail = function(p) {
+  var o = byId(DB.orders, p.id);
+  if (!o) return '<div class="container">' + emptyHTML("📋","订单不存在") + '</div>';
+  var c = byId(DB.canteens, o.canteen_id), w = byId(DB.windows, o.window_id);
+  var st = STATUS[o.status] || {t:o.status};
+  var hints = { pending:"已提交，等待窗口接单", processing:"窗口正在制作，请留意叫号", completed:"订单已完成，欢迎评价", cancelled:"订单已取消" };
+  var h = '<div class="container"><div class="status-card' + (o.status==="cancelled" ? " grey" : "") + '">' +
+    '<div class="status-text">' + st.t + '</div><div style="color:rgba(255,255,255,.85);font-size:12px">' + (hints[o.status]||"") + '</div></div>';
+  if (o.pickup_no && o.status !== "cancelled") {
+    var ahead = DB.orders.filter(function(x){
+      return x.window_id===o.window_id && x.id!==o.id && x.queue_state==="waiting" &&
+        (x.status==="pending"||x.status==="processing") && x.created_at < o.created_at && isToday(x.created_at);
+    }).length;
+    h += '<div class="queue-card"><div class="qc-left"><div class="qc-label">取餐号</div><div class="qc-no">' + esc(o.pickup_no) + '</div></div>' +
+      '<div><div class="qc-window">' + esc(w?w.name:"") + '</div><div style="font-size:13px">';
+    if (o.queue_state === "waiting") h += '前面还有 ' + ahead + ' 单，请留意叫号';
+    else if (o.queue_state === "calling") h += '<span class="qc-calling">正在叫号，请到窗口取餐</span>';
+    else h += '已取餐';
+    h += '</div></div></div>';
+  }
+  h += '<div class="card">' +
+    '<div class="info-row"><span class="k">订单号</span><span>' + esc(o.order_no) + '</span></div>' +
+    '<div class="info-row"><span class="k">食堂</span><span>' + esc(c?c.name:"") + '（' + esc(c?c.location:"") + '）</span></div>' +
+    '<div class="info-row"><span class="k">窗口</span><span>' + esc(w?w.name:"") + '</span></div>' +
+    '<div class="info-row"><span class="k">就餐方式</span><span>' + (o.dining_type==="takeout"?"打包":"堂食") + '</span></div>' +
+    (o.remark ? '<div class="info-row"><span class="k">备注</span><span>' + esc(o.remark) + '</span></div>' : "") +
+    '<div class="info-row"><span class="k">下单时间</span><span>' + fmtTime(o.created_at) + '</span></div></div>' +
+    '<div class="card"><div class="card-title">菜品明细</div>';
+  o.items.forEach(function(i){
+    var rv = DB.reviews.filter(function(r){ return r.order_id===o.id && r.dish_id===i.dish_id; })[0];
+    h += '<div class="item"><div><div class="item-name">' + esc(i.name) + '</div>' +
+      '<div class="item-price">' + money(i.price) + ' × ' + i.qty + '</div></div>' +
+      '<div class="item-right"><span class="item-subtotal">' + money(i.price*i.qty) + '</span>';
+    if (o.status === "completed" && !rv)
+      h += '<button class="btn-plain mini-btn" data-act="go-review" data-id="' + o.id + '" data-v="' + i.dish_id + '">评价</button>';
+    else if (rv) h += '<span class="tag">已评 ' + rv.rating + '★</span>';
+    h += '</div></div>';
+  });
+  h += '<div class="total-row"><span>合计</span><span class="price">' + money(o.total) + '</span></div></div>';
+  if (o.status === "pending" || o.status === "processing") {
+    h += '<div class="action-row"><button class="btn-plain" data-act="cancel-order" data-id="' + o.id + '">取消订单</button>' +
+      '<button class="btn-primary" data-act="complete-order" data-id="' + o.id + '">确认取餐</button></div>';
+  }
+  return h + '</div>';
+};
+PAGES.review = function(p) {
+  var d = byId(DB.dishes, p.dishId);
+  var tips = ["很不满意","不太满意","一般般","比较满意","非常满意"];
+  var h = '<div class="container"><div class="card"><div class="review-dish">' +
+    '<div class="review-dish-name">' + esc(d ? d.name : "") + '</div><div class="muted">为这道菜打分吧</div></div><div class="stars">';
+  for (var i=1;i<=5;i++)
+    h += '<button class="star' + (i<=ui.reviewRating ? " on" : "") + '" data-act="star" data-id="' + i + '" aria-label="' + i + '星">★</button>';
+  h += '</div><div class="star-tip">' + tips[ui.reviewRating-1] + '</div>' +
+    '<textarea class="remark-input" id="review-content" placeholder="说说这道菜的味道吧（选填）" maxlength="200"></textarea>' +
+    '<button class="btn-primary submit" data-act="submit-review">提交评价</button></div></div>';
+  return h;
+};
+PAGES.profile = function() {
+  var u = user();
+  if (!u) return '<div class="container"><div class="card">' + emptyHTML("👤","登录后可使用点餐功能") + '</div></div>';
+  var h = '<div class="container"><div class="user-card"><div class="avatar">' + esc((u.nickname||u.username).charAt(0)) + '</div>' +
+    '<div><div class="user-name">' + esc(u.nickname || u.username) + '</div>' +
+    '<div class="user-meta"><span class="tag">' + (ROLE[u.role]||u.role) + '</span><span class="muted">@' + esc(u.username) + '</span></div></div></div>' +
+    '<div class="card">' +
+    '<div role="button" class="list-cell" data-act="tab" data-id="orders"><span>我的订单</span><span class="muted">查看订单状态 ›</span></div>' +
+    '<div role="button" class="list-cell" data-act="go-password"><span>修改密码</span><span class="muted">›</span></div>' +
+    '<div role="button" class="list-cell" data-act="go-announcements"><span>食堂公告</span><span class="muted">›</span></div>';
+  if (u.role === "admin")
+    h += '<div role="button" class="list-cell" data-act="go-admin"><span style="color:#FF6B35">管理后台</span><span class="muted">食堂 · 菜品 · 订单 ›</span></div>';
+  h += '</div><div class="card">' +
+    '<div role="button" class="list-cell" data-act="export-html"><span>导出单文件 HTML</span><span class="muted">放 GitHub Pages ›</span></div>' +
+    '<div role="button" class="list-cell" data-act="reset-data"><span>恢复演示数据</span><span class="muted">›</span></div>' +
+    '</div><div class="card">' +
+    '<div role="button" class="list-cell" data-act="logout"><span style="color:#E64340">退出登录</span><span class="muted">›</span></div></div></div>';
+  return h;
+};
+PAGES.password = function() {
+  return '<div class="container">' +
+    '<div class="form-item"><span class="form-label">原密码</span><input class="form-input" id="pwd-old" type="password" placeholder="请输入原密码" maxlength="20"></div>' +
+    '<div class="form-item"><span class="form-label">新密码</span><input class="form-input" id="pwd-new" type="password" placeholder="6-20位新密码" maxlength="20"></div>' +
+    '<div class="form-item"><span class="form-label">确认新密码</span><input class="form-input" id="pwd-new2" type="password" placeholder="再次输入新密码" maxlength="20"></div>' +
+    '<button class="btn-primary submit" data-act="change-password">确认修改</button></div>';
+};
+PAGES.announcements = function() {
+  var list = DB.announcements.filter(function(a){ return a.status===1; })
+    .sort(function(a,b){ return b.created_at-a.created_at; });
+  var h = '<div class="container">';
+  if (!list.length) h += emptyHTML("📢", "暂无公告");
+  list.forEach(function(a){
+    var pub = byId(DB.users, a.created_by);
+    h += '<div class="ann-card"><div class="ann-head"><span class="ann-title">' + esc(a.title) + '</span><span class="tag tag-orange">公告</span></div>' +
+      '<div class="ann-content">' + esc(a.content) + '</div>' +
+      '<div class="ann-foot"><span class="muted">' + esc(pub ? (pub.nickname||pub.username) : "") + '</span>' +
+      '<span class="muted">' + fmtTime(a.created_at) + '</span></div></div>';
+  });
+  return h + '</div>';
+};
+
+/* ============ 管理后台 ============ */
+PAGES.admin = function() {
+  var today = DB.orders.filter(function(o){ return isToday(o.created_at) && o.status !== "cancelled"; });
+  var todayAmt = today.reduce(function(s,o){ return s+o.total; }, 0);
+  var ratingAvg = DB.reviews.length ? (DB.reviews.reduce(function(s,r){ return s+r.rating; },0)/DB.reviews.length).toFixed(1) : "—";
+  var stats = [
+    [DB.users.length,"注册用户"],[DB.canteens.length,"食堂数量"],
+    [DB.dishes.filter(function(d){ return d.status===1; }).length,"在售菜品"],
+    [DB.orders.length,"累计订单"],[today.length,"今日订单"],
+    ["¥"+todayAmt.toFixed(0),"今日营收"],
+    [DB.orders.filter(function(o){ return o.status==="pending"; }).length,"待处理"],
+    [ratingAvg,"平均评分"]
+  ];
+  var h = '<div class="container"><div class="stats-grid">' + stats.map(function(s){
+    return '<div class="stat-card"><div class="stat-num">' + s[0] + '</div><div class="stat-label">' + s[1] + '</div></div>';
+  }).join("") + '</div><div class="menu-grid">';
+  [["adminCanteens","🏫","#E8F8F1","食堂管理"],["adminWindows","🪟","#FFF4E8","窗口管理"],
+   ["adminDishes","🍛","#EAF1FF","菜品管理"],["adminOrders","📦","#FFF0F0","订单管理"],
+   ["adminUsers","👥","#F3EFFF","用户管理"],["adminAnnouncements","📢","#FFF9E6","公告管理"]
+  ].forEach(function(m){
+    h += '<div role="button" class="menu-item" data-act="go-page" data-id="' + m[0] + '"><div class="menu-icon" style="background:' + m[2] + '">' + m[1] + '</div><div>' + m[3] + '</div></div>';
+  });
+  h += '</div>';
+  var top = DB.dishes.slice().sort(function(a,b){ return b.sales-a.sales; }).slice(0,10);
+  if (top.length) {
+    h += '<div class="card"><div class="card-title">热销菜品 TOP10</div>';
+    top.forEach(function(d, i){
+      var w = byId(DB.windows, d.window_id);
+      h += '<div class="top-row"><span class="top-rank' + (i<3?" hot":"") + '">' + (i+1) + '</span>' +
+        '<div class="top-main"><div class="top-name">' + esc(d.name) + '</div>' +
+        '<div class="muted">' + esc(w?w.name:"") + ' · 评分 ' + Number(d.rating).toFixed(1) + '</div></div>' +
+        '<div class="top-sales">月售 ' + d.sales + '</div></div>';
+    });
+    h += '</div>';
+  }
+  var recent = DB.orders.slice().sort(function(a,b){ return b.created_at-a.created_at; }).slice(0,5);
+  if (recent.length) {
+    h += '<div class="card"><div class="card-title">最近订单</div>';
+    recent.forEach(function(o){
+      var u = byId(DB.users, o.user_id), c = byId(DB.canteens, o.canteen_id), st = STATUS[o.status]||{t:o.status,c:"tag-gray"};
+      h += '<div role="button" class="recent-row" data-act="admin-order-detail" data-id="' + o.id + '" style="cursor:pointer">' +
+        '<div class="recent-main"><div class="recent-no">' + esc(o.order_no) + '</div>' +
+        '<div class="muted">' + esc(u?u.username:"") + ' · ' + esc(c?c.name:"") + '</div></div>' +
+        '<div class="recent-side"><div class="price">' + money(o.total) + '</div>' +
+        '<span class="tag ' + st.c + '">' + st.t + '</span></div></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="card"><div role="button" class="list-cell" data-act="reset-data"><span>恢复演示数据</span><span class="muted">›</span></div></div>';
+  return h + '</div>';
+};
+function adminCell(title, tags, actions, lines) {
+  return '<div class="card"><div class="cell-head"><div class="cell-title">' + title + ' ' + tags + '</div>' +
+    '<div class="cell-actions">' + actions + '</div></div>' +
+    lines.map(function(l){ return '<div class="cell-line muted">' + l + '</div>'; }).join("") + '</div>';
+}
+PAGES.adminCanteens = function() {
+  var h = '<div class="container"><div class="toolbar"><button class="btn-primary add-btn" data-act="sheet-add" data-id="canteen">＋ 新增食堂</button></div>';
+  var list = sorted(DB.canteens);
+  if (!list.length) h += emptyHTML("🏫","暂无食堂");
+  list.forEach(function(c){
+    var wc = DB.windows.filter(function(w){ return w.canteen_id===c.id; }).length;
+    h += adminCell(esc(c.name),
+      c.status===1 ? '<span class="tag">营业中</span>' : '<span class="tag tag-gray">歇业</span>',
+      '<span role="button" class="act" data-act="sheet-edit" data-id="canteen" data-v="' + c.id + '">编辑</span>' +
+      '<span role="button" class="act danger" data-act="admin-delete" data-id="canteen" data-v="' + c.id + '">删除</span>',
+      ["📍 " + esc(c.location), esc(c.description),
+       "营业 " + esc(c.open_time) + " - " + esc(c.close_time) + " · " + wc + " 个窗口"]);
+  });
+  return h + '</div>';
+};
+PAGES.adminWindows = function() {
+  var opts = '<option value="0">全部食堂</option>' + sorted(DB.canteens).map(function(c){
+    return '<option value="' + c.id + '"' + (ui.adminWinCanteen===c.id?" selected":"") + '>' + esc(c.name) + '</option>';
+  }).join("");
+  var list = sorted(DB.windows.filter(function(w){ return !ui.adminWinCanteen || w.canteen_id===ui.adminWinCanteen; }));
+  var h = '<div class="container"><div class="filter-row"><select class="filter-picker" id="filter-canteen">' + opts + '</select>' +
+    '<button class="btn-primary add-btn" data-act="sheet-add" data-id="window">＋ 新增窗口</button></div>';
+  if (!list.length) h += emptyHTML("🪟","该食堂暂无窗口");
+  list.forEach(function(w){
+    var c = canteenOf(w), dc = DB.dishes.filter(function(d){ return d.window_id===w.id; }).length;
+    h += adminCell(windowEmoji(w.name) + " " + esc(w.name),
+      w.status===1 ? '<span class="tag">营业</span>' : '<span class="tag tag-gray">歇业</span>',
+      '<span role="button" class="act" data-act="sheet-edit" data-id="window" data-v="' + w.id + '">编辑</span>' +
+      '<span role="button" class="act danger" data-act="admin-delete" data-id="window" data-v="' + w.id + '">删除</span>',
+      [esc(c?c.name:"") + " · " + dc + " 道菜品", esc(w.description)]);
+  });
+  return h + '</div>';
+};
+PAGES.adminDishes = function() {
+  var opts = '<option value="0">全部窗口</option>' + sorted(DB.windows).map(function(w){
+    var c = canteenOf(w);
+    return '<option value="' + w.id + '"' + (ui.adminDishWindow===w.id?" selected":"") + '>' + esc(c?c.name+"·":"") + esc(w.name) + '</option>';
+  }).join("");
+  var list = sorted(DB.dishes.filter(function(d){ return !ui.adminDishWindow || d.window_id===ui.adminDishWindow; }));
+  var h = '<div class="container"><div class="filter-row"><select class="filter-picker" id="filter-window">' + opts + '</select>' +
+    '<button class="btn-primary add-btn" data-act="sheet-add" data-id="dish">＋ 新增菜品</button></div>';
+  if (!list.length) h += emptyHTML("🍛","该窗口暂无菜品");
+  list.forEach(function(d){
+    var w = byId(DB.windows, d.window_id), c = canteenOf(w);
+    var stockTxt = (d.stock===null||d.stock===undefined) ? "库存不限量" : (d.stock===0 ? "已售罄" : "剩余 " + d.stock + " 份");
+    h += '<div class="card"><div style="display:flex"><div class="dish-emoji">' + dishEmoji(d.category) + '</div><div style="flex:1;min-width:0">' +
+      '<div class="cell-head"><div class="cell-title">' + esc(d.name) + ' <span class="tag">' + esc(d.category) + '</span>' +
+      (d.status===1 ? '<span class="tag">在售</span>' : '<span class="tag tag-gray">下架</span>') + '</div>' +
+      '<div class="cell-actions"><span role="button" class="act" data-act="sheet-edit" data-id="dish" data-v="' + d.id + '">编辑</span>' +
+      '<span role="button" class="act danger" data-act="admin-delete" data-id="dish" data-v="' + d.id + '">删除</span></div></div>' +
+      '<div class="cell-line muted">' + esc(c?c.name:"") + ' · ' + esc(w?w.name:"") + '</div>' +
+      '<div class="cell-line muted">' + esc(d.description) + '</div>' +
+      '<div class="cell-line"><span class="price">' + money(d.price) + '</span> <span class="muted">月售 ' + d.sales +
+      ' · ⭐ ' + Number(d.rating).toFixed(1) + ' · ' + stockTxt + '</span></div></div></div></div>';
+  });
+  return h + '</div>';
+};
+PAGES.adminOrders = function() {
+  var kw = ui.adminOrderKw.trim();
+  var list = DB.orders.filter(function(o){
+    if (ui.adminOrderTab && o.status !== ui.adminOrderTab) return false;
+    if (kw) { var u = byId(DB.users, o.user_id);
+      if (o.order_no.indexOf(kw) < 0 && (!u || u.username.indexOf(kw) < 0)) return false; }
+    return true;
+  }).sort(function(a,b){ return b.created_at-a.created_at; });
+  var h = orderTabs(ui.adminOrderTab, "admin-order-tab") + '<div class="container">' +
+    '<div class="search-bar"><input class="search-input" id="admin-order-kw" placeholder="搜索订单号/用户名" value="' + esc(ui.adminOrderKw) + '">' +
+    '<button class="search-btn" data-act="admin-order-search">搜索</button></div>';
+  if (!list.length) h += emptyHTML("📦","暂无订单");
+  list.forEach(function(o){ h += orderCard(o, true); });
+  return h + '</div>';
+};
+PAGES.adminUsers = function() {
+  var kw = ui.adminUserKw.trim();
+  var list = DB.users.filter(function(u){
+    return !kw || u.username.indexOf(kw)>=0 || (u.nickname||"").indexOf(kw)>=0 || (u.phone||"").indexOf(kw)>=0;
+  });
+  var h = '<div class="container"><div class="search-bar"><input class="search-input" id="admin-user-kw" placeholder="搜索用户名/昵称/手机号" value="' + esc(ui.adminUserKw) + '">' +
+    '<button class="search-btn" data-act="admin-user-search">搜索</button></div>';
+  if (!list.length) h += emptyHTML("👥","未找到用户");
+  list.forEach(function(u){
+    h += adminCell(esc(u.nickname || u.username),
+      '<span class="tag' + (u.role==="admin"?" tag-orange":"") + '">' + (ROLE[u.role]||u.role) + '</span>' +
+      (u.status===0 ? '<span class="tag tag-gray">已禁用</span>' : ""),
+      '<span role="button" class="act" data-act="user-reset-pwd" data-id="' + u.id + '">重置密码</span>' +
+      '<span role="button" class="act' + (u.status===1?" danger":"") + '" data-act="user-toggle" data-id="' + u.id + '">' + (u.status===1?"禁用":"启用") + '</span>',
+      ["@" + esc(u.username) + " · " + esc(u.phone || "未填手机号"), "注册于 " + fmtDate(u.created_at)]);
+  });
+  return h + '</div>';
+};
+PAGES.adminAnnouncements = function() {
+  var list = DB.announcements.slice().sort(function(a,b){ return b.created_at-a.created_at; });
+  var h = '<div class="container"><div class="toolbar"><button class="btn-primary add-btn" data-act="sheet-add" data-id="announcement">＋ 发布公告</button></div>';
+  if (!list.length) h += emptyHTML("📢","暂无公告");
+  list.forEach(function(a){
+    var pub = byId(DB.users, a.created_by);
+    h += '<div class="card"><div class="cell-head"><div class="cell-title">' + esc(a.title) + ' ' +
+      (a.status===1 ? '<span class="tag">已发布</span>' : '<span class="tag tag-gray">已下线</span>') + '</div>' +
+      '<div class="cell-actions"><span role="button" class="act" data-act="sheet-edit" data-id="announcement" data-v="' + a.id + '">编辑</span>' +
+      '<span role="button" class="act danger" data-act="admin-delete" data-id="announcement" data-v="' + a.id + '">删除</span></div></div>' +
+      '<div class="ann-content">' + esc(a.content) + '</div>' +
+      '<div class="cell-line muted">' + esc(pub?(pub.nickname||pub.username):"") + ' · ' + fmtTime(a.created_at) + '</div></div>';
+  });
+  return h + '</div>';
+};
+
+/* ============ 弹层（菜品详情 / 管理表单 / 订单详情） ============ */
+function field(label, inner) {
+  return '<div class="form-item"><span class="form-label">' + label + '</span>' + inner + '</div>';
+}
+function switchField(label, id, on) {
+  return '<div class="form-item"><span class="form-label" style="flex:1">' + label + '</span>' +
+    '<span class="switch"><input type="checkbox" id="' + id + '"' + (on?" checked":"") + '><span class="track"></span></span></div>';
+}
+function sheetHTML(s) {
+  var inner = "";
+  if (s.type === "dishDetail") {
+    var d = byId(DB.dishes, s.id); if (!d) return "";
+    var w = byId(DB.windows, d.window_id);
+    var revs = DB.reviews.filter(function(r){ return r.dish_id===d.id; }).sort(function(a,b){ return b.created_at-a.created_at; });
+    inner = '<div class="detail-head"><div class="detail-emoji">' + dishEmoji(d.category) + '</div>' +
+      '<div><div class="detail-name">' + esc(d.name) + '</div><div><span class="tag">' + esc(d.category) + '</span>' +
+      '<span class="tag">' + esc(w?w.name:"") + '</span></div></div>' +
+      '<button class="detail-close" data-act="sheet-close">✕</button></div>' +
+      '<div class="detail-stats"><div class="ds-item"><div class="ds-num price">' + money(d.price) + '</div><div class="ds-label">价格</div></div>' +
+      '<div class="ds-item"><div class="ds-num">' + d.sales + '</div><div class="ds-label">月售</div></div>' +
+      '<div class="ds-item"><div class="ds-num rating">' + Number(d.rating).toFixed(1) + '</div><div class="ds-label">评分</div></div></div>' +
+      (d.description ? '<div class="detail-desc">' + esc(d.description) + '</div>' : "") +
+      '<div class="rev-title"><span>用户评价</span><span class="muted">' + revs.length + ' 条</span></div>';
+    if (!revs.length) inner += '<div class="rev-empty">暂无评价，下单尝过后来评价吧</div>';
+    revs.forEach(function(r){
+      var u = byId(DB.users, r.user_id);
+      inner += '<div class="rev-item"><div class="rev-head"><span class="rev-user">' + esc(u?(u.nickname||u.username):"用户") + '</span>' +
+        '<span class="rev-stars">' + stars(r.rating) + '</span></div>' +
+        (r.content ? '<div class="rev-content">' + esc(r.content) + '</div>' : "") +
+        (r.reply ? '<div class="rev-reply"><span class="rev-reply-label">商家回复</span>' + esc(r.reply) + '</div>' : "") +
+        '<div class="rev-time muted">' + fmtTime(r.created_at) + '</div></div>';
+    });
+    if (d.status === 1 && d.stock !== 0) {
+      inner += '<div class="detail-actions">' + qtyCtrl(d.id) +
+        '<button class="btn-primary add-cart-btn" data-act="plus" data-id="' + d.id + '">加入购物车</button></div>';
+    } else if (d.status === 1) {
+      inner += '<div class="detail-actions"><div class="soldout-tip">该菜品今日已售罄，明天再来吧</div></div>';
+    } else {
+      inner += '<div class="detail-actions"><div class="soldout-tip">该菜品已下架</div></div>';
+    }
+  } else if (s.type === "adminOrder") {
+    var o = byId(DB.orders, s.id); if (!o) return "";
+    var c = byId(DB.canteens, o.canteen_id), w2 = byId(DB.windows, o.window_id), u2 = byId(DB.users, o.user_id);
+    var st = STATUS[o.status] || {t:o.status, c:"tag-gray"};
+    inner = '<div class="detail-head"><div><div class="detail-name">' + esc(o.order_no) + '</div>' +
+      '<div class="muted">' + esc(u2?u2.username:"") + '（' + esc(u2?u2.nickname:"") + '） · ' + esc(u2?u2.phone:"") + '</div></div>' +
+      '<span class="tag ' + st.c + '" style="margin-left:auto">' + st.t + '</span>' +
+      '<button class="detail-close" data-act="sheet-close" style="margin-left:0">✕</button></div>' +
+      '<div class="info-row"><span class="k">食堂</span><span>' + esc(c?c.name:"") + '（' + esc(c?c.location:"") + '）</span></div>' +
+      '<div class="info-row"><span class="k">窗口</span><span>' + esc(w2?w2.name:"") + '</span></div>' +
+      '<div class="info-row"><span class="k">就餐方式</span><span>' + (o.dining_type==="takeout"?"打包":"堂食") + '</span></div>' +
+      (o.pickup_no ? '<div class="info-row"><span class="k">取餐号</span><span>' + esc(o.pickup_no) +
+        (o.queue_state==="calling" ? "（已叫号）" : o.queue_state==="picked" ? "（已取餐）" : "（待叫号）") + '</span></div>' : "") +
+      (o.remark ? '<div class="info-row"><span class="k">备注</span><span>' + esc(o.remark) + '</span></div>' : "") +
+      '<div class="info-row"><span class="k">下单时间</span><span>' + fmtTime(o.created_at) + '</span></div>' +
+      '<div style="margin-top:8px">';
+    o.items.forEach(function(i){
+      var rv = DB.reviews.filter(function(r){ return r.order_id===o.id && r.dish_id===i.dish_id; })[0];
+      inner += '<div class="item"><div><div class="item-name">' + esc(i.name) + ' ' +
+        (rv ? '<span class="tag">已评价 ' + rv.rating + '★</span>' : '<span class="tag tag-gray">未评价</span>') + '</div>' +
+        '<div class="item-price">' + money(i.price) + ' × ' + i.qty + '</div></div>' +
+        '<span class="item-subtotal price">' + money(i.price*i.qty) + '</span></div>';
+      if (rv) {
+        inner += '<div class="rev-item"><div class="rev-head"><span class="rev-user">评价</span><span class="rev-stars">' + stars(rv.rating) + '</span></div>' +
+          (rv.content ? '<div class="rev-content">' + esc(rv.content) + '</div>' : "") +
+          (rv.reply ? '<div class="rev-reply"><span class="rev-reply-label">商家回复</span>' + esc(rv.reply) + '</div>' : "") +
+          '<div style="display:flex;gap:8px;margin-top:8px"><input class="form-input" id="reply-' + rv.id + '" placeholder="' +
+          (rv.reply ? "修改回复…" : "回复这条评价…") + '" style="background:#F7F8F7;border-radius:16px;padding:8px 12px">' +
+          '<button class="btn-primary mini-btn" data-act="reply-review" data-id="' + rv.id + '">回复</button></div></div>';
+      }
+    });
+    inner += '</div><div class="total-row"><span>合计</span><span class="price">' + money(o.total) + '</span></div>';
+  } else if (s.type === "form") {
+    var f = s.form, title = (f.id ? "编辑" : "新增") + {canteen:"食堂",window:"窗口",dish:"菜品",announcement:"公告"}[s.kind];
+    if (s.kind === "announcement") title = f.id ? "编辑公告" : "发布公告";
+    inner = '<div class="sheet-title">' + title + '</div>';
+    if (s.kind === "canteen") {
+      inner += field("名称*", '<input class="form-input" id="f-name" maxlength="30" value="' + esc(f.name) + '">') +
+        field("位置", '<input class="form-input" id="f-location" maxlength="50" value="' + esc(f.location) + '">') +
+        field("描述", '<input class="form-input" id="f-description" maxlength="100" value="' + esc(f.description) + '">') +
+        field("开始营业", '<input class="form-input" id="f-open" type="time" value="' + esc(f.open_time) + '">') +
+        field("结束营业", '<input class="form-input" id="f-close" type="time" value="' + esc(f.close_time) + '">') +
+        field("排序", '<input class="form-input" id="f-sort" type="number" value="' + f.sort + '">') +
+        switchField("营业状态", "f-status", f.status===1);
+    } else if (s.kind === "window") {
+      inner += field("所属食堂*", '<select class="form-input" id="f-canteen">' + sorted(DB.canteens).map(function(c){
+          return '<option value="' + c.id + '"' + (f.canteen_id===c.id?" selected":"") + '>' + esc(c.name) + '</option>'; }).join("") + '</select>') +
+        field("窗口名称*", '<input class="form-input" id="f-name" maxlength="30" value="' + esc(f.name) + '">') +
+        field("描述", '<input class="form-input" id="f-description" maxlength="100" value="' + esc(f.description) + '">') +
+        field("排序", '<input class="form-input" id="f-sort" type="number" value="' + f.sort + '">') +
+        switchField("营业状态", "f-status", f.status===1);
+    } else if (s.kind === "dish") {
+      inner += field("所属窗口*", '<select class="form-input" id="f-window">' + sorted(DB.windows).map(function(w){
+          var c = canteenOf(w);
+          return '<option value="' + w.id + '"' + (f.window_id===w.id?" selected":"") + '>' + esc(c?c.name+"·":"") + esc(w.name) + '</option>'; }).join("") + '</select>') +
+        field("菜名*", '<input class="form-input" id="f-name" maxlength="30" value="' + esc(f.name) + '">') +
+        field("价格*", '<input class="form-input" id="f-price" type="number" step="0.01" min="0" value="' + f.price + '">') +
+        field("分类", '<input class="form-input" id="f-category" maxlength="10" value="' + esc(f.category) + '">') +
+        field("描述", '<input class="form-input" id="f-description" maxlength="100" value="' + esc(f.description) + '">') +
+        field("库存", '<input class="form-input" id="f-stock" type="number" min="0" placeholder="留空=不限量，0=售罄" value="' + (f.stock===null||f.stock===undefined?"":f.stock) + '">') +
+        field("排序", '<input class="form-input" id="f-sort" type="number" value="' + f.sort + '">') +
+        switchField("在售状态", "f-status", f.status===1);
+    } else if (s.kind === "announcement") {
+      inner += field("标题*", '<input class="form-input" id="f-title" maxlength="50" value="' + esc(f.title) + '">') +
+        '<div class="form-item" style="align-items:flex-start"><span class="form-label">内容*</span>' +
+        '<textarea class="form-input" id="f-content" maxlength="500">' + esc(f.content) + '</textarea></div>' +
+        switchField("发布状态", "f-status", f.status===1);
+    }
+    inner += '<div class="sheet-actions"><button class="btn-plain" data-act="sheet-close">取消</button>' +
+      '<button class="btn-primary" data-act="sheet-save">保存</button></div>';
+  }
+  return '<div role="button" class="mask" data-act="mask"><div class="sheet">' + inner + '</div></div>';
+}
+
+/* ============ 业务动作 ============ */
+function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; }
+function doLogin() {
+  var name = val("login-user"), pass = val("login-pass");
+  if (!name || !pass) { toast("请输入用户名和密码"); return; }
+  var u = DB.users.filter(function(x){ return x.username === name; })[0];
+  if (!u || u.password !== pass) { toast("用户名或密码错误"); return; }
+  if (u.status === 0) { toast("该账号已被禁用，请联系管理员"); return; }
+  session = u.id; ui.search = null; ui.keyword = ""; ui.orderTab = "";
+  switchTab("home");
+  toast("欢迎回来，" + (u.nickname || u.username));
+}
+function doRegister() {
+  var name = val("reg-user"), nick = val("reg-nick"), p1 = val("reg-pass"), p2 = val("reg-pass2"),
+      phone = val("reg-phone"), role = val("reg-role") || "student";
+  if (!/^[A-Za-z0-9_]{4,20}$/.test(name)) { toast("用户名需为4-20位字母数字下划线"); return; }
+  if (DB.users.some(function(x){ return x.username === name; })) { toast("该用户名已被注册"); return; }
+  if (p1.length < 6 || p1.length > 20) { toast("密码需为6-20位"); return; }
+  if (p1 !== p2) { toast("两次输入的密码不一致"); return; }
+  DB.users.push({id:DB.seq.user++, username:name, password:p1, nickname:nick || name, role:role,
+                 phone:phone, status:1, created_at:Date.now()});
+  save(); toast("注册成功，请登录"); back();
+}
+function submitOrder() {
+  var t = cartTotals();
+  if (!DB.cart || t.count === 0) { toast("购物车是空的"); return; }
+  var w = byId(DB.windows, DB.cart.window_id);
+  if (!w) { toast("窗口不存在"); return; }
+  var items = cartList();
+  for (var i=0;i<items.length;i++) {
+    var d = items[i].dish;
+    if (d.stock !== null && d.stock !== undefined && items[i].qty > d.stock) {
+      toast("「" + d.name + "」库存不足，仅剩 " + d.stock + " 份"); return;
+    }
+  }
+  var now = new Date();
+  var todayCount = DB.orders.filter(function(o){ return isToday(o.created_at); }).length;
+  var winToday = DB.orders.filter(function(o){ return o.window_id===w.id && isToday(o.created_at); })
+    .reduce(function(m,o){ return Math.max(m, parseInt(o.pickup_no,10)||0); }, 0);
+  var order = {
+    id: DB.seq.order++,
+    order_no: "" + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) + pad(todayCount+1, 3),
+    user_id: session, canteen_id: w.canteen_id, window_id: w.id,
+    dining_type: ui.dining, remark: val("cart-remark") || ui.remark,
+    total: t.amount, status: "pending",
+    pickup_no: pad(winToday+1, 3), queue_state: "waiting", created_at: Date.now(),
+    items: items.map(function(i){ return {dish_id:i.dish.id, name:i.dish.name, price:i.dish.price, qty:i.qty}; })
+  };
+  items.forEach(function(i){
+    if (i.dish.stock !== null && i.dish.stock !== undefined) i.dish.stock -= i.qty;
+    i.dish.sales += i.qty;
+  });
+  DB.orders.push(order);
+  DB.cart = null; ui.remark = ""; ui.dining = "dine_in";
+  save();
+  goReplace("orderDetail", {id:order.id});
+  toast("下单成功，取餐号 " + order.pickup_no);
+}
+function restoreStock(o) {
+  o.items.forEach(function(i){
+    var d = byId(DB.dishes, i.dish_id);
+    if (d) { if (d.stock !== null && d.stock !== undefined) d.stock += i.qty; d.sales = Math.max(0, d.sales - i.qty); }
+  });
+}
+function cancelOrder(id) {
+  var o = byId(DB.orders, id); if (!o) return;
+  confirmBox("确定取消订单 " + o.order_no + " 吗？", function(){
+    o.status = "cancelled"; restoreStock(o); save(); render(false); toast("订单已取消");
+  }, "取消订单", true);
+}
+function setOrderStatus(id, status) {
+  var o = byId(DB.orders, id); if (!o) return;
+  if (status === "cancelled") { cancelOrder(id); return; }
+  o.status = status;
+  if (status === "completed") o.queue_state = "picked";
+  save(); render(false);
+  toast(status === "processing" ? "已接单，开始制作" : "订单已完成");
+}
+function callOrder(id) {
+  var o = byId(DB.orders, id); if (!o) return;
+  var again = o.queue_state === "calling";
+  o.queue_state = "calling";
+  if (o.status === "pending") o.status = "processing";
+  save(); render(false);
+  toast((again ? "再次叫号：" : "已叫号：") + o.pickup_no + " 号请取餐");
+}
+function openSheet(kind, id) {
+  var form;
+  if (kind === "canteen") form = id ? Object.assign({}, byId(DB.canteens, id))
+    : {name:"", location:"", description:"", open_time:"07:00", close_time:"20:30", sort:DB.canteens.length+1, status:1};
+  else if (kind === "window") form = id ? Object.assign({}, byId(DB.windows, id))
+    : {canteen_id: ui.adminWinCanteen || (DB.canteens[0] ? DB.canteens[0].id : 0), name:"", description:"", sort:1, status:1};
+  else if (kind === "dish") form = id ? Object.assign({}, byId(DB.dishes, id))
+    : {window_id: ui.adminDishWindow || (DB.windows[0] ? DB.windows[0].id : 0), name:"", price:"", category:"热菜",
+       description:"", stock:null, sort:1, status:1, sales:0, rating:5.0};
+  else form = id ? Object.assign({}, byId(DB.announcements, id)) : {title:"", content:"", status:1};
+  ui.sheet = {type:"form", kind:kind, form:form};
+  renderOverlay();
+}
+function saveSheet() {
+  var s = ui.sheet; if (!s || s.type !== "form") return;
+  var f = s.form, status = document.getElementById("f-status").checked ? 1 : 0;
+  if (s.kind === "canteen") {
+    if (!val("f-name")) { toast("请填写食堂名称"); return; }
+    var c = {name:val("f-name"), location:val("f-location"), description:val("f-description"),
+             open_time:val("f-open")||"07:00", close_time:val("f-close")||"20:30",
+             sort:Number(val("f-sort"))||0, status:status};
+    if (f.id) Object.assign(byId(DB.canteens, f.id), c);
+    else DB.canteens.push(Object.assign({id:DB.seq.canteen++}, c));
+  } else if (s.kind === "window") {
+    if (!val("f-name")) { toast("请填写窗口名称"); return; }
+    var w = {canteen_id:Number(val("f-canteen")), name:val("f-name"), description:val("f-description"),
+             sort:Number(val("f-sort"))||0, status:status};
+    if (f.id) Object.assign(byId(DB.windows, f.id), w);
+    else DB.windows.push(Object.assign({id:DB.seq.window++}, w));
+  } else if (s.kind === "dish") {
+    if (!val("f-name")) { toast("请填写菜名"); return; }
+    var price = Number(val("f-price"));
+    if (!(price > 0)) { toast("请填写正确的价格"); return; }
+    var stockRaw = val("f-stock");
+    var d = {window_id:Number(val("f-window")), name:val("f-name"), price:Math.round(price*100)/100,
+             category:val("f-category")||"热菜", description:val("f-description"),
+             stock: stockRaw === "" ? null : Math.max(0, Math.floor(Number(stockRaw))||0),
+             sort:Number(val("f-sort"))||0, status:status};
+    if (f.id) Object.assign(byId(DB.dishes, f.id), d);
+    else DB.dishes.push(Object.assign({id:DB.seq.dish++, sales:0, rating:5.0}, d));
+  } else if (s.kind === "announcement") {
+    if (!val("f-title") || !val("f-content")) { toast("请填写标题和内容"); return; }
+    var a = {title:val("f-title"), content:val("f-content"), status:status};
+    if (f.id) Object.assign(byId(DB.announcements, f.id), a);
+    else DB.announcements.push(Object.assign({id:DB.seq.announcement++, created_by:session, created_at:Date.now()}, a));
+  }
+  save(); ui.sheet = null; render(false); toast("保存成功");
+}
+function adminDelete(kind, id) {
+  var names = {canteen:"食堂", window:"窗口", dish:"菜品", announcement:"公告"};
+  var extra = kind === "canteen" ? "其下窗口和菜品会一并删除。" : kind === "window" ? "其下菜品会一并删除。" : "";
+  confirmBox("确定删除这个" + names[kind] + "吗？" + extra, function(){
+    if (kind === "canteen") {
+      var wids = DB.windows.filter(function(w){ return w.canteen_id===id; }).map(function(w){ return w.id; });
+      DB.dishes = DB.dishes.filter(function(d){ return wids.indexOf(d.window_id) < 0; });
+      DB.windows = DB.windows.filter(function(w){ return w.canteen_id !== id; });
+      DB.canteens = DB.canteens.filter(function(c){ return c.id !== id; });
+    } else if (kind === "window") {
+      DB.dishes = DB.dishes.filter(function(d){ return d.window_id !== id; });
+      DB.windows = DB.windows.filter(function(w){ return w.id !== id; });
+    } else if (kind === "dish") {
+      DB.dishes = DB.dishes.filter(function(d){ return d.id !== id; });
+      if (DB.cart) { delete DB.cart.items[id]; if (cartTotals().count===0) DB.cart = null; }
+    } else {
+      DB.announcements = DB.announcements.filter(function(a){ return a.id !== id; });
+    }
+    save(); render(false); toast("已删除");
+  }, "删除", true);
+}
+function exportHTML() {
+  var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+  var blob = new Blob([html], {type:"text/html;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "index.html";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast("已导出 index.html，上传到 GitHub Pages 即可打开");
+}
+
+/* ============ 事件 ============ */
+document.addEventListener("click", function(e) {
+  var el = e.target.closest("[data-act]");
+  if (!el) return;
+  var act = el.getAttribute("data-act"), id = el.getAttribute("data-id"), v = el.getAttribute("data-v");
+  var num = id !== null && id !== "" && !isNaN(Number(id)) ? Number(id) : id;
+  switch (act) {
+    case "back": back(); break;
+    case "tab": switchTab(id); break;
+    case "go-page": go(id); break;
+    case "login": doLogin(); break;
+    case "go-register": go("register"); break;
+    case "register": doRegister(); break;
+    case "logout":
+      confirmBox("确定退出登录吗？", function(){
+        session = null; DB.cart = null; save();
+        stack = [{page:"login", params:{}}]; render(true);
+      }, "退出登录");
+      break;
+    case "search": {
+      var kw = val("search-kw"); ui.keyword = kw;
+      if (!kw) { ui.search = null; render(false); break; }
+      ui.search = {
+        canteens: DB.canteens.filter(function(c){ return c.name.indexOf(kw)>=0 || c.location.indexOf(kw)>=0; }),
+        dishes: DB.dishes.filter(function(d){ return d.status===1 && (d.name.indexOf(kw)>=0 || d.category.indexOf(kw)>=0); })
+      };
+      render(false);
+      break;
+    }
+    case "clear-search": ui.search = null; ui.keyword = ""; render(false); break;
+    case "go-announcements": go("announcements"); break;
+    case "go-canteen": go("canteen", {id:num}); break;
+    case "go-window": go("window", {id:num}); break;
+    case "go-dish-window": {
+      var d = byId(DB.dishes, num);
+      if (d) { go("window", {id:d.window_id}); ui.sheet = {type:"dishDetail", id:d.id}; renderOverlay(); }
+      break;
+    }
+    case "dish-detail": ui.sheet = {type:"dishDetail", id:num}; renderOverlay(); break;
+    case "plus": e.stopPropagation(); addToCart(num); if (ui.sheet) renderOverlay(); break;
+    case "minus": e.stopPropagation(); minusFromCart(num); if (ui.sheet) renderOverlay(); break;
+    case "go-cart": go("cart"); break;
+    case "dining": ui.remark = val("cart-remark"); ui.dining = id; render(false); break;
+    case "submit-order": submitOrder(); break;
+    case "order-tab": ui.orderTab = id; render(false); break;
+    case "go-order": go("orderDetail", {id:num}); break;
+    case "cancel-order": e.stopPropagation(); cancelOrder(num); break;
+    case "complete-order": {
+      var o = byId(DB.orders, num);
+      if (o) { o.status = "completed"; o.queue_state = "picked"; save(); render(false); toast("已确认取餐，祝用餐愉快"); }
+      break;
+    }
+    case "go-review": ui.reviewRating = 5; go("review", {orderId:num, dishId:Number(v)}); break;
+    case "star": ui.reviewRating = num; render(false); break;
+    case "submit-review": {
+      var p = cur().params;
+      DB.reviews.push({id:DB.seq.review++, order_id:p.orderId, user_id:session, dish_id:p.dishId,
+                       rating:ui.reviewRating, content:val("review-content"), reply:"", created_at:Date.now()});
+      save(); toast("评价提交成功"); back();
+      break;
+    }
+    case "go-password": go("password"); break;
+    case "change-password": {
+      var u = user();
+      if (val("pwd-old") !== u.password) { toast("原密码不正确"); break; }
+      var np = val("pwd-new");
+      if (np.length < 6 || np.length > 20) { toast("新密码需为6-20位"); break; }
+      if (np !== val("pwd-new2")) { toast("两次输入的新密码不一致"); break; }
+      u.password = np; save(); toast("密码修改成功"); back();
+      break;
+    }
+    case "go-admin": go("admin"); break;
+    case "export-html": exportHTML(); break;
+    case "reset-data":
+      confirmBox("恢复为初始演示数据？当前所有下单、评价和管理修改都会被清除，并回到登录页。", function(){
+        DB = seedDB(); save(); session = null; ui.sheet = null;
+        stack = [{page:"login", params:{}}]; render(true); toast("已恢复演示数据");
+      }, "恢复", true);
+      break;
+    case "sheet-add": openSheet(id, null); break;
+    case "sheet-edit": openSheet(id, Number(v)); break;
+    case "sheet-save": saveSheet(); break;
+    case "sheet-close": ui.sheet = null; renderOverlay(); break;
+    case "mask": if (e.target === el) { ui.sheet = null; renderOverlay(); } break;
+    case "admin-delete": adminDelete(id, Number(v)); break;
+    case "admin-order-tab": ui.adminOrderTab = id; render(false); break;
+    case "admin-order-search": ui.adminOrderKw = val("admin-order-kw"); render(false); break;
+    case "admin-user-search": ui.adminUserKw = val("admin-user-kw"); render(false); break;
+    case "admin-order-detail":
+      if (e.target.closest("button")) break;
+      ui.sheet = {type:"adminOrder", id:num}; renderOverlay(); break;
+    case "admin-order-status": e.stopPropagation(); setOrderStatus(num, v); break;
+    case "admin-call": e.stopPropagation(); callOrder(num); break;
+    case "reply-review": {
+      var r = byId(DB.reviews, num), txt = val("reply-" + num);
+      if (!txt) { toast("请输入回复内容"); break; }
+      r.reply = txt; save(); renderOverlay(); toast("回复成功");
+      break;
+    }
+    case "user-toggle": {
+      var tu = byId(DB.users, num);
+      if (tu.id === session) { toast("不能禁用自己"); break; }
+      tu.status = tu.status === 1 ? 0 : 1; save(); render(false);
+      toast(tu.status === 1 ? "已启用 " + tu.username : "已禁用 " + tu.username);
+      break;
+    }
+    case "user-reset-pwd": {
+      var ru = byId(DB.users, num);
+      confirmBox("将 " + ru.username + " 的密码重置为 123456？", function(){
+        ru.password = "123456"; save(); toast("已重置，初始密码 123456");
+      }, "重置");
+      break;
+    }
+    case "confirm-yes": { var fn = ui.confirm && ui.confirm.fn; ui.confirm = null; renderOverlay(); if (fn) fn(); break; }
+    case "confirm-no": ui.confirm = null; renderOverlay(); break;
+  }
+});
+document.addEventListener("change", function(e) {
+  if (e.target.id === "filter-canteen") { ui.adminWinCanteen = Number(e.target.value); render(false); }
+  if (e.target.id === "filter-window") { ui.adminDishWindow = Number(e.target.value); render(false); }
+});
+document.addEventListener("keydown", function(e) {
+  if (e.key !== "Enter") return;
+  var id = e.target.id;
+  if (id === "login-user" || id === "login-pass") doLogin();
+  else if (id === "search-kw") document.querySelector('[data-act="search"]').click();
+  else if (id === "admin-order-kw") { ui.adminOrderKw = val(id); render(false); }
+  else if (id === "admin-user-kw") { ui.adminUserKw = val(id); render(false); }
+});
+render(true);
+</script>
+</body>
+</html>
